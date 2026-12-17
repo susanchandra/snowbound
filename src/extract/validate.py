@@ -8,8 +8,11 @@ A mention is accepted only if:
 4. every place name it uses appears in its own evidence,
 5. it does not duplicate or contradict another mention with the same evidence and places.
 
+6. (flag, not reject) multi_claim: the evidence may carry more than one claim; see flag_multi_claim.
+
 Known limit: when one sentence names two stretches with different statuses, code cannot tell which
-status belongs to which stretch. That case passes validation and is caught by operator review and eval.
+status belongs to which stretch. Such mentions are accepted but flagged multi_claim, so the operator
+checks the pairing; eval measures how often it goes wrong.
 """
 
 import unicodedata
@@ -18,6 +21,7 @@ from typing import Any, Optional
 
 from src.common.normalise import name_key, normalise, normalise_keep_breaks
 from src.extract.schema import Mention
+from src.extract.status_words import status_keywords
 
 MIN_EVIDENCE_CHARS = 10  # A one-word "evidence" like "closed" proves nothing.
 MIN_NON_PLACE_CHARS = 3  # Evidence minus its place names must still say something.
@@ -42,10 +46,14 @@ class Rejection:
 
 @dataclass(frozen=True)
 class ValidatedMention:
-    """An accepted mention plus any flags the operator should see."""
+    """An accepted mention plus any flags the operator should see.
+
+    highlights: (start, end, category) spans in the normalised evidence, for multi_claim review.
+    """
 
     mention: Mention
     flags: tuple[str, ...] = field(default_factory=tuple)
+    highlights: tuple[tuple[int, int, str], ...] = field(default_factory=tuple)
 
 
 def shape_errors(m: Mention) -> list[str]:
@@ -175,6 +183,28 @@ def resolve_duplicates(mentions: list[Mention]) -> tuple[list[ValidatedMention],
     return ordered, rejected
 
 
+def flag_multi_claim(accepted: list[ValidatedMention]) -> list[ValidatedMention]:
+    """Flag mentions whose evidence may carry more than one claim. Flags only; never rejects.
+
+    A mention is multi_claim if its evidence mentions more than one kind of status (closed / open /
+    restricted keywords, English or Hindi), or if another accepted mention uses the same evidence with
+    a different status (one sentence, several stretches, different statuses).
+    """
+    statuses_by_evidence: dict[str, set[str]] = {}
+    for v in accepted:
+        statuses_by_evidence.setdefault(normalise(v.mention.evidence), set()).add(v.mention.status)
+    flagged = []
+    for v in accepted:
+        hits = status_keywords(v.mention.evidence)
+        several_kinds = len({h.category for h in hits}) > 1
+        shared = len(statuses_by_evidence[normalise(v.mention.evidence)]) > 1
+        if several_kinds or shared:
+            spans = tuple((h.start, h.end, h.category) for h in hits)
+            v = ValidatedMention(v.mention, v.flags + ("multi_claim",), spans)
+        flagged.append(v)
+    return flagged
+
+
 def validate_mentions(source_text: str, mentions: list[Mention]) -> tuple[list[ValidatedMention], list[Rejection]]:
     """Split mentions into (accepted, rejected). Accepted keep their original order."""
     source_flat = normalise(source_text)
@@ -188,4 +218,4 @@ def validate_mentions(source_text: str, mentions: list[Mention]) -> tuple[list[V
         else:
             rejected.append(rejection)
     accepted, dup_rejections = resolve_duplicates(passed)
-    return accepted, rejected + dup_rejections
+    return flag_multi_claim(accepted), rejected + dup_rejections

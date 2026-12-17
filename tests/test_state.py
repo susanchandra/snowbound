@@ -111,7 +111,7 @@ def test_history_is_ordered_and_marks_retractions():
 # --- staleness -----------------------------------------------------------------------------
 
 @pytest.mark.parametrize("status, duration, hours", [
-    ("CLOSED", "until_further_orders", 168), ("CLOSED", "seasonal", 168), ("CLOSED", "normal", 24),
+    ("CLOSED", "until_further_orders", 168), ("CLOSED", "seasonal", 720), ("CLOSED", "normal", 24),
     ("RESTRICTED", "normal", 12), ("RESTRICTED", "until_further_orders", 12),
     ("NO_CLOSURE_REPORTED", "normal", 12),
 ])

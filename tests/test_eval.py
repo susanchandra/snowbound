@@ -101,6 +101,14 @@ def test_rates(network, aliases):
     assert r["any_evidence_check_rejection_rate"] == round(3 / 7, 4)
     assert r["unmapped_rate"] == round(1 / 3, 4)
     assert r["open_ended_rate"] == round(1 / 3, 4)
+    assert r["multi_claim_rate"] == 0.0
+
+
+def test_multi_claim_rate(network, aliases):
+    flagged = mention(kind="point", place="Test Tunnel", flags=["multi_claim"])
+    runs = {"a1": run("a1", [flagged, SPAN_O_C, mention(kind="point", place="Test Tunnel")])}
+    assert evaluate({}, runs, network, aliases)["rates"]["multi_claim_rate"] == round(1 / 3, 4)
+    assert evaluate({}, {}, network, aliases)["rates"]["multi_claim_rate"] is None
 
 
 def test_breakdowns_by_language_and_kind(network, aliases, tmp_path):

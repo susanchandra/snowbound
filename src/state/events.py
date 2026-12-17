@@ -31,7 +31,8 @@ class Event:
     flags: tuple[str, ...]
     publish_id: str
     time_rule: str
-    effective_from: Optional[datetime] = None
+    effective_from: Optional[datetime] = None  # display only, never used for ordering
+    publisher: str = ""
 
 
 @dataclass(frozen=True)
@@ -51,8 +52,9 @@ def make_event_id(publish_id: str, claim: EdgeClaim, evidence: str) -> str:
 
 def events_from_resolution(resolution: Resolution, mention: Mention, *, advisory_id: str,
                            source_type: SourceType, published_at: datetime, publish_id: str,
-                           recorded_at: datetime) -> list[Event]:
-    """Turn one mention's approved claims into events."""
+                           recorded_at: datetime, publisher: str = "",
+                           mention_flags: tuple[str, ...] = ()) -> list[Event]:
+    """Turn one mention's approved claims into events. mention_flags are validation flags (multi_claim)."""
     when = resolve_time(mention.time_text, published_at)
     duration = duration_class(mention.duration_text)
     return [
@@ -69,10 +71,11 @@ def events_from_resolution(resolution: Resolution, mention: Mention, *, advisory
             source_type=source_type,
             evidence=mention.evidence,
             inferred=claim.inferred,
-            flags=claim.flags + resolution.flags,
+            flags=tuple(dict.fromkeys(claim.flags + resolution.flags + mention_flags)),
             publish_id=publish_id,
             time_rule=when.rule,
             effective_from=when.effective_from,
+            publisher=publisher,
         )
         for claim in resolution.claims
     ]

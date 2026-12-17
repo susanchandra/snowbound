@@ -204,7 +204,8 @@ def run_to_json(run: ExtractionRun) -> dict[str, Any]:
         "model": run.model,
         "dry_run": run.dry_run,
         "usage": run.usage,
-        "accepted": [{"flags": list(v.flags), **mention_json(v.mention)} for v in run.accepted],
+        "accepted": [{"flags": list(v.flags), "highlights": [list(h) for h in v.highlights],
+                      **mention_json(v.mention)} for v in run.accepted],
         "rejected": [rejection_json(r) for r in run.rejected],
     }
 

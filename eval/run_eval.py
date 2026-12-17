@@ -71,6 +71,7 @@ class AdvisoryPrediction:
     mentions: int = 0
     unmapped_mentions: int = 0
     open_ended_mentions: int = 0
+    multi_claim_mentions: int = 0
     rejected: Counter = field(default_factory=Counter)
 
 
@@ -117,9 +118,10 @@ def predict(run: dict[str, Any], network: Network, aliases: AliasTable) -> Advis
     result = AdvisoryPrediction(run["advisory_id"], run.get("language", "unknown"))
     result.rejected = Counter(r["reason"] for r in run.get("rejected", []))
     for item in run.get("accepted", []):
-        mention = Mention.model_validate({k: v for k, v in item.items() if k != "flags"})
+        mention = Mention.model_validate({k: v for k, v in item.items() if k not in ("flags", "highlights")})
         resolution = resolve_mention(mention, network, aliases)
         result.mentions += 1
+        result.multi_claim_mentions += "multi_claim" in item.get("flags", [])
         result.unmapped_mentions += "UNMAPPED" in resolution.flags
         result.open_ended_mentions += any("open_ended" in c.flags for c in resolution.claims)
         result.claims += [Prediction(c.edge_id, c.status, restriction_key(c.restriction), c.inferred,
@@ -214,6 +216,7 @@ def rates(predictions: list[AdvisoryPrediction]) -> dict[str, Any]:
         "any_evidence_check_rejection_rate": ratio(sum(rejected[r] for r in EVIDENCE_REASONS), returned),
         "unmapped_rate": ratio(sum(p.unmapped_mentions for p in predictions), mentions),
         "open_ended_rate": ratio(sum(p.open_ended_mentions for p in predictions), mentions),
+        "multi_claim_rate": ratio(sum(p.multi_claim_mentions for p in predictions), mentions),
         "inferred_claim_rate": ratio(sum(c.inferred for c in claims), len(claims)),
     }
 
@@ -277,7 +280,7 @@ def print_report(report: dict[str, Any]) -> None:
     print(f"  evidence rejection rate: {_pct(r['evidence_rejection_rate'])} "
           f"(all evidence checks: {_pct(r['any_evidence_check_rejection_rate'])})")
     print(f"  UNMAPPED {_pct(r['unmapped_rate'])}  open-ended {_pct(r['open_ended_rate'])}  "
-          f"inferred claims {_pct(r['inferred_claim_rate'])}")
+          f"inferred claims {_pct(r['inferred_claim_rate'])}  multi_claim {_pct(r['multi_claim_rate'])}")
     if not report["labelled_advisories"]:
         print("No labels yet: add lines to eval/labels.jsonl to get precision and recall.")
         return

@@ -124,8 +124,11 @@ Validation in code (not AI):
   (`place_not_in_evidence`). Place names must be in the script of the evidence; no transliteration.
 - Same evidence + same kind + same places: drop exact duplicates (`duplicate`); if statuses conflict,
   keep the one that warns more, flag it `conflicting_duplicate`, reject the rest.
-- Known limit: one sentence naming two stretches with different statuses cannot be paired by code;
-  operator review and eval catch wrong pairings.
+- `multi_claim` (flag, never a rejection): the evidence contains status keywords of more than one
+  kind (closed / open / restricted, English + Hindi, `src/extract/status_words.py`), or another
+  accepted mention uses the same evidence with a different status. Sent to operator review with the
+  keywords highlighted. This is how the known limit (code cannot pair statuses to stretches inside
+  one sentence) is handled; eval reports the multi_claim rate.
 - No temperature is sent: Claude Haiku 5.5 rejects non-default sampling values. Structured outputs +
   this validation give the repeatability.
 - `extract.py --dry-run` replays a saved raw response (every live run saves one) without AWS.
@@ -196,13 +199,23 @@ Config in `data/staleness.json`, per status and duration class:
 
 | Status | Duration class | Fresh for |
 |---|---|---|
-| CLOSED | seasonal / "until further orders" | 7 days |
+| CLOSED | seasonal ("for the winter season") | 30 days (720 h) |
+| CLOSED | until_further_orders | 7 days (168 h) |
 | CLOSED | normal | 24 h |
 | RESTRICTED | any | 12 h |
 | NO_CLOSURE_REPORTED | any | 12 h |
 
 - Past its fresh window, a stretch still shows its last known status, faded, with its age:
   "CLOSED as of Tue 09:00 (30 h old, may have changed)".
+- Display text (`src/state/display.py`, the only place guest wording is produced):
+  - CLOSED seasonal: "Seasonal closure, announced <date>, per <publisher>".
+  - CLOSED: "Closed as of <time>, per <publisher>".
+  - RESTRICTED: "Restricted (<restriction>) as of <time>, per <publisher>".
+  - NO_CLOSURE_REPORTED: "No closure reported since <time>, per <publisher>".
+  - `effective_from` is display only: "since about 06:00 (per 10:00 report)".
+  - Stale: the same line plus "(<age> old, may have changed)".
+  - UNKNOWN: "No information".
+  The words "safe" and "open" never appear in guest wording (a test enforces it).
 - UNKNOWN is shown only when an edge has no events at all.
 - `duration_class` is derived in code from `duration_text` using a fixed keyword list (English + Hindi).
 
@@ -211,7 +224,8 @@ Config in `data/staleness.json`, per status and duration class:
 1. Paste text (or upload an image → confirm the transcript), set or confirm `published_at` and source.
 2. Extract → validate evidence → resolve.
 3. Diff review: per edge, "Sissu–Tandi: CLOSED → RESTRICTED (4x4 + chains)", with evidence, flags
-   (inferred, open_ended, ambiguous, broad) and the UNMAPPED list.
+   (inferred, open_ended, ambiguous, broad, multi_claim) and the UNMAPPED list. multi_claim
+   mentions show their evidence with the status keywords highlighted.
 4. One-click alias fix for UNMAPPED names (stored, then re-resolve). AI is not re-asked.
 5. Approve → events written under one `publish_id`. A publish can be retracted (a retraction event).
 
@@ -246,7 +260,7 @@ Config in `data/staleness.json`, per status and duration class:
 - `eval/labels.jsonl`: per advisory, the expected edge-level outcome (edge, status, restriction),
   hand-labelled by humans from the raw text, written before looking at model output.
 - `eval/run_eval.py` reports: edge-level precision/recall for status and restriction; evidence
-  rejection rate; UNMAPPED, inferred and open-ended rates; breakdown by language and mention kind;
+  rejection rate; UNMAPPED, inferred, open-ended and multi_claim rates; breakdown by language and mention kind;
   a list of every miss with its evidence sentence.
 - Hard cases must be in the set: spelling variants, Hindi, "4x4 with chains", time windows,
   "until further orders", beyond/upto/point mentions, and old reports.
