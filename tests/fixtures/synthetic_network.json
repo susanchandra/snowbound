@@ -1,0 +1,28 @@
+{
+  "_comment": "SYNTHETIC test graph. Fictional places; not the real corridor. Do not copy into data/.",
+  "nodes": [
+    {"id": "O", "name": "Origin Town"}, {"id": "A", "name": "Alpha"}, {"id": "B", "name": "Bravo"},
+    {"id": "C", "name": "Charlie"}, {"id": "D", "name": "Delta"}, {"id": "E", "name": "Echo"},
+    {"id": "F", "name": "Foxtrot"}, {"id": "G", "name": "Golf"}, {"id": "H", "name": "Hotel"},
+    {"id": "X", "name": "Xray"}, {"id": "Y", "name": "Yankee"}
+  ],
+  "edges": [
+    {"id": "O__A", "a": "O", "b": "A", "road": "R1"},
+    {"id": "A__B", "a": "A", "b": "B", "road": "R1"},
+    {"id": "B__C", "a": "B", "b": "C", "road": "R1"},
+    {"id": "C__D", "a": "C", "b": "D", "road": "R1"},
+    {"id": "D__F", "a": "D", "b": "F", "road": "R1"},
+    {"id": "F__H", "a": "F", "b": "H", "road": "R1"},
+    {"id": "D__G", "a": "D", "b": "G", "road": "R4"},
+    {"id": "G__H", "a": "G", "b": "H", "road": "R4"},
+    {"id": "B__E", "a": "B", "b": "E", "road": "R2"},
+    {"id": "A__X", "a": "A", "b": "X", "road": "R3"},
+    {"id": "X__Y", "a": "X", "b": "Y", "road": "R3"},
+    {"id": "Y__C", "a": "Y", "b": "C", "road": "R3"}
+  ],
+  "features": [
+    {"id": "TUNNEL", "name": "Test Tunnel", "edges": ["B__C"]},
+    {"id": "PASS", "name": "Test Pass", "edges": ["X__Y", "Y__C"], "node": "Y"}
+  ],
+  "origin": "O"
+}

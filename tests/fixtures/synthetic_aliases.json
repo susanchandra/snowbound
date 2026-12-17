@@ -1,0 +1,16 @@
+{
+  "_comment": "SYNTHETIC aliases for tests only.",
+  "places": {
+    "Origin": "O",
+    "ओरिजिन": "O",
+    "Bee": "B",
+    "Charly": "C",
+    "चार्ली": "C",
+    "North Gate": "TUNNEL"
+  },
+  "roads": {
+    "Road One": "R1",
+    "R-1": "R1",
+    "Road Two": "R2"
+  }
+}

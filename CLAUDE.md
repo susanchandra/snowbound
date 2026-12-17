@@ -139,10 +139,18 @@ Validation in code (not AI):
 ## 7. Time handling
 
 - Every advisory has `published_at` (IST), entered or confirmed by the operator at ingest.
-- `reported_at` for each event comes from `time_text`, resolved relative to `published_at`, in
-  Asia/Kolkata. "today" = the date of published_at; "since morning" = 06:00 of that date; no time
-  phrase → published_at.
-- Always store `time_text` and the resolution rule used, so the UI can show
+- `reported_at` for each event comes from `time_text`, resolved relative to `published_at`, in IST
+  (fixed +05:30). It is when the information was true *as reported*, never after published_at.
+  - no time phrase, "today", a same-day date → published_at.
+  - "since morning" / "since yesterday" / "since <date>" → reported_at = published_at, and the start
+    goes in `effective_from` (morning = 06:00). [Changed from v2, which set reported_at = 06:00: that
+    let an older 08:00 "open" report beat a fresh 10:00 "closed since morning" report.]
+  - "yesterday" or an explicit earlier date (no "since") → 00:00 IST of that date (date-only), or
+    that date + clock time if given.
+  - a clock time today → that time, unless it is after published_at.
+  - future dates, and ambiguous words like "kal" (yesterday/tomorrow) → published_at.
+  - a date without a year → this or last year, whichever is nearer the publish date.
+- Always store `time_text` and the resolution rule used (`time_rule`), so the UI can show
   "time inferred from publish time".
 
 ## 8. Resolver (deterministic, fully tested)
@@ -159,10 +167,21 @@ Input: validated mentions, the network, the aliases. Output: proposed events per
    - `beyond(place)` → edges going away from origin past the place. Direction from `direction_hint`
      if given, else away from origin. Conservative: cover to the end of that branch, flag
      `open_ended`, and let the operator trim it in review.
-   - `upto(place)` with open → stated claim covers origin…place as no-closure-reported. Implied claim
-     covers edges beyond the place as closed, with `inferred: true`, needing operator approval.
+   - `upto(place)` with open or restricted → stated claim covers origin…place (or X…place for
+     "from X side"). Implied claim covers edges beyond the place as closed, with `inferred: true`,
+     needing operator approval. `upto` with closed implies nothing.
    - `road(name)` → all edges with that road ID, flagged `broad`.
-   - Status mapping: `open` + a restriction → RESTRICTED.
+   - Status mapping: `open` + a restriction or time window → RESTRICTED; `closed` + a time window
+     → RESTRICTED (a timed closure is a restriction).
+   - "beyond" walks only to nodes farther away (from the origin, from X in "from X side", or from the
+     place itself along the path "towards Y"), so it never wraps round a loop back to the start.
+   - Features: a feature may have a `node`; without one it cannot be a span endpoint
+     (`feature_endpoint`, operator review) and "beyond" it is measured from its far end
+     (`feature_anchor`).
+   - Direction hints understood: "towards X", "X ki taraf/or", "X की ओर/तरफ" (toward);
+     "from X side", "X side se", "X ki taraf se", "X की तरफ से" (away from). Anything else →
+     `direction_unresolved`, fall back to away-from-origin.
+   - Other flags: `road_unmapped`, `road_mismatch`, `no_path`, `nothing_beyond`.
 3. Create events: `{event_id, edge_id, status, restriction, time_window, duration_class, reported_at,
    advisory_id, source_type, evidence, inferred, flags, publish_id}`.
 4. Fold rule (status at time T): events with `reported_at <= T` for the edge; newest `reported_at`

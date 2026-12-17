@@ -1,0 +1,10 @@
+{
+  "_comment": "Values from the table in CLAUDE.md section 9. Change them there and here together.",
+  "rules": [
+    {"status": "CLOSED", "duration_class": "until_further_orders", "fresh_hours": 168},
+    {"status": "CLOSED", "duration_class": "seasonal", "fresh_hours": 168},
+    {"status": "CLOSED", "duration_class": "normal", "fresh_hours": 24},
+    {"status": "RESTRICTED", "duration_class": "*", "fresh_hours": 12},
+    {"status": "NO_CLOSURE_REPORTED", "duration_class": "*", "fresh_hours": 12}
+  ]
+}
