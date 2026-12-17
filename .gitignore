@@ -1,7 +1,27 @@
+# Python / tooling
 .venv/
+venv/
 __pycache__/
+*.pyc
 .pytest_cache/
-out/
 .aws-sam/
+
+# Local outputs (model responses, call logs, eval reports)
+out/
+
+# Secrets and credentials: never commit
+.env
+.env.*
 *.env
-.env*
+.aws/
+credentials
+credentials.*
+*credentials*.json
+*.pem
+*.key
+*secret*
+*token*.txt
+operator_token*
+
+# Copyright: verbatim text copied from news articles stays local (see DECISIONS.md)
+data/advisories_local/
