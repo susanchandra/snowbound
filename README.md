@@ -22,12 +22,29 @@ $env:AWS_REGION = "ap-south-1"
 .venv\Scripts\python -m src.extract.extract data/advisories/<id>.json
 ```
 
-Output goes to `out/extract/<id>.json` with accepted and rejected mentions.
+Output goes to `out/extract/<id>.json` with accepted and rejected mentions. Each live call also
+saves the raw response to `out/extract/raw/<id>.json` and logs tokens to `out/extract/calls.jsonl`.
+
+Replay a saved response without AWS:
+
+```powershell
+.venv\Scripts\python -m src.extract.extract --dry-run data/advisories/<id>.json
+```
+
+## Evaluate
+
+Needs the human-verified `data/network.json` and `data/aliases.json`. Labels go in
+`eval/labels.jsonl` (format in `eval/run_eval.py`), written from the raw text before looking at output.
+
+```powershell
+.venv\Scripts\python -m eval.run_eval
+```
 
 ## AI tools used
 
 - **Claude Code (Claude Opus 5.5)**: design review of the brief, project scaffolding, extraction prompt,
-  evidence validation code and tests. All advisory data, geography and labels are collected and
-  checked by the team.
+  evidence validation, resolver, event fold, staleness, time resolution, eval harness, and their
+  tests (on synthetic data only). All advisory data, geography and labels are collected and checked
+  by the team.
 - **Claude on Amazon Bedrock**: at runtime, extracts road mentions from advisory text. It never decides
   a status; deterministic code does.
