@@ -1,0 +1,268 @@
+"""Extract road mentions from advisories with Claude on Amazon Bedrock, then validate them.
+
+Usage:
+    python -m src.extract.extract data/advisories/<id>.json [more.json ...]
+    python -m src.extract.extract --dry-run [--response saved.json] data/advisories/<id>.json
+
+--dry-run never calls Bedrock. It replays a saved raw model response: the file given with --response,
+or out/extract/raw/<id>.json, which every live run saves.
+
+Environment:
+    AWS_REGION                     default ap-south-1
+    SNOWBOUND_MODEL_ID             default anthropic.claude-haiku-5-5
+    SNOWBOUND_EFFORT               default medium (low | medium | high)
+    SNOWBOUND_PRICE_INPUT_PER_MTOK, SNOWBOUND_PRICE_OUTPUT_PER_MTOK
+                                   USD per million tokens from the Bedrock pricing page; if unset the
+                                   call log records tokens only and cost_usd is null.
+AWS credentials come from the normal AWS chain (profile, env vars) or AWS_BEARER_TOKEN_BEDROCK.
+
+No temperature is sent: Claude Haiku 5.5 rejects non-default sampling values with a 400.
+Repeatability comes from structured outputs plus the deterministic validation that follows.
+"""
+
+import argparse
+import json
+import os
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+from src.common.models import Advisory
+from src.extract.parse import ExtractionError, parse_model_output
+from src.extract.prompt import SYSTEM_PROMPT, user_message
+from src.extract.schema import ExtractionResult, Mention
+from src.extract.validate import Rejection, ValidatedMention, validate_mentions
+
+DEFAULT_REGION = "ap-south-1"
+DEFAULT_MODEL = "anthropic.claude-haiku-5-5"
+TIMEOUT_SECONDS = 60.0
+MAX_RETRIES = 1  # the SDK retries once with exponential backoff on timeouts, 429 and 5xx
+OUT_DIR = Path("out/extract")
+
+
+@dataclass
+class ModelCall:
+    """What one model call returned."""
+
+    raw_text: str
+    model: str
+    usage: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class ExtractionRun:
+    """Result of extracting one advisory."""
+
+    advisory: Advisory
+    model: str
+    accepted: list[ValidatedMention]
+    rejected: list[Rejection]
+    usage: dict[str, int]
+    dry_run: bool
+
+
+# --- loading -------------------------------------------------------------------------------
+
+def load_advisory(path: Path) -> Advisory:
+    """Load and validate an advisory file."""
+    return Advisory.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def advisory_paths(args: list[str]) -> list[Path]:
+    """Expand the given paths, skipping template files whose name starts with '_'."""
+    return [Path(a) for a in args if not Path(a).name.startswith("_")]
+
+
+# --- model call ----------------------------------------------------------------------------
+
+def access_error_message(exc: Exception, model: str, region: str) -> Optional[str]:
+    """Turn common setup failures into an actionable message; None if not a setup failure."""
+    import anthropic
+
+    if isinstance(exc, (anthropic.PermissionDeniedError, anthropic.NotFoundError)):
+        return (f"Bedrock refused model '{model}' in {region} ({type(exc).__name__}). "
+                "Check that model access is granted in the Bedrock console (Model access) for this "
+                "region, and that SNOWBOUND_MODEL_ID is correct.")
+    if isinstance(exc, anthropic.AuthenticationError):
+        return "AWS credentials were rejected. Run `aws configure` or refresh your session."
+    if type(exc).__name__ in ("NoCredentialsError", "CredentialsError"):
+        return "No AWS credentials found. Run `aws configure` (region ap-south-1) first."
+    if isinstance(exc, anthropic.APITimeoutError):
+        return f"Bedrock did not answer within {TIMEOUT_SECONDS:.0f}s (after {MAX_RETRIES} retry)."
+    return None
+
+
+def response_text(response: Any) -> str:
+    """Join the text blocks of a response (thinking blocks are skipped)."""
+    return "".join(block.text for block in response.content if block.type == "text")
+
+
+def call_model(advisory: Advisory) -> ModelCall:
+    """Ask the model for mentions. Raises ExtractionError with a clear message on failure."""
+    from anthropic import AnthropicBedrockMantle  # imported here so tests and dry runs need no AWS
+
+    model = os.environ.get("SNOWBOUND_MODEL_ID", DEFAULT_MODEL)
+    region = os.environ.get("AWS_REGION", DEFAULT_REGION)
+    try:
+        client = AnthropicBedrockMantle(aws_region=region, timeout=TIMEOUT_SECONDS, max_retries=MAX_RETRIES)
+        response = client.messages.parse(
+            model=model,
+            max_tokens=16000,
+            system=SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": user_message(
+                advisory.raw_text, advisory.published_at.isoformat(), advisory.publisher)}],
+            output_config={"effort": os.environ.get("SNOWBOUND_EFFORT", "medium")},
+            output_format=ExtractionResult,
+        )
+    except Exception as exc:
+        message = access_error_message(exc, model, region)
+        if message:
+            raise ExtractionError(message) from exc
+        raise
+    if response.stop_reason == "refusal":
+        raise ExtractionError(f"model refused: {response.stop_details}")
+    if response.stop_reason == "max_tokens":
+        raise ExtractionError("model output was cut off at max_tokens")
+    usage = {"input_tokens": response.usage.input_tokens, "output_tokens": response.usage.output_tokens}
+    return ModelCall(response_text(response), model, usage)
+
+
+# --- cost log ------------------------------------------------------------------------------
+
+def cost_usd(usage: dict[str, int]) -> Optional[float]:
+    """Cost from prices set in the environment; None if prices are not configured."""
+    price_in = os.environ.get("SNOWBOUND_PRICE_INPUT_PER_MTOK")
+    price_out = os.environ.get("SNOWBOUND_PRICE_OUTPUT_PER_MTOK")
+    if not price_in or not price_out:
+        return None
+    return (usage["input_tokens"] * float(price_in) + usage["output_tokens"] * float(price_out)) / 1_000_000
+
+
+def log_call(advisory_id: str, call: ModelCall, out_dir: Path) -> None:
+    """Append one line per live call to out_dir/calls.jsonl."""
+    entry = {
+        "at": datetime.now(timezone.utc).isoformat(),
+        "advisory_id": advisory_id,
+        "model": call.model,
+        **call.usage,
+        "cost_usd": cost_usd(call.usage),
+    }
+    with (out_dir / "calls.jsonl").open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+# --- pipeline ------------------------------------------------------------------------------
+
+def run_from_text(advisory: Advisory, call: ModelCall, dry_run: bool) -> ExtractionRun:
+    """Parse and validate a raw model response for one advisory."""
+    mentions, schema_rejections = parse_model_output(call.raw_text)
+    accepted, rejected = validate_mentions(advisory.raw_text, mentions)
+    return ExtractionRun(advisory, call.model, accepted, schema_rejections + rejected, call.usage, dry_run)
+
+
+def extract_live(advisory: Advisory, out_dir: Path) -> ExtractionRun:
+    """Call the model, save the raw response for replay, log tokens, validate."""
+    call = call_model(advisory)
+    raw_dir = out_dir / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    (raw_dir / f"{advisory.id}.json").write_text(call.raw_text, encoding="utf-8")
+    log_call(advisory.id, call, out_dir)
+    return run_from_text(advisory, call, dry_run=False)
+
+
+def extract_dry(advisory: Advisory, response_path: Path) -> ExtractionRun:
+    """Validate a saved model response without calling Bedrock."""
+    if not response_path.exists():
+        raise ExtractionError(f"no saved response at {response_path}")
+    call = ModelCall(response_path.read_text(encoding="utf-8"), model="dry-run")
+    return run_from_text(advisory, call, dry_run=True)
+
+
+# --- output --------------------------------------------------------------------------------
+
+def mention_json(m: Mention) -> dict[str, Any]:
+    """Serialise a mention using the contract's field names ("from", not "from_")."""
+    return m.model_dump(by_alias=True)
+
+
+def rejection_json(r: Rejection) -> dict[str, Any]:
+    """Serialise a rejection, with the mention if it parsed, else the raw item."""
+    return {"reason": r.reason, "detail": r.detail,
+            "mention": mention_json(r.mention) if r.mention else None, "raw": r.raw}
+
+
+def run_to_json(run: ExtractionRun) -> dict[str, Any]:
+    """Serialise a run for out/extract/<id>.json. Advisory metadata is copied for eval and events."""
+    a = run.advisory
+    return {
+        "advisory_id": a.id,
+        "source_type": a.source_type,
+        "language": a.language,
+        "published_at": a.published_at.isoformat(),
+        "model": run.model,
+        "dry_run": run.dry_run,
+        "usage": run.usage,
+        "accepted": [{"flags": list(v.flags), **mention_json(v.mention)} for v in run.accepted],
+        "rejected": [rejection_json(r) for r in run.rejected],
+    }
+
+
+def print_summary(run: ExtractionRun) -> None:
+    """Print a short human-readable summary, including every rejection."""
+    print(f"\n== {run.advisory.id}  ({run.model}, {run.usage or 'no usage'})")
+    print(f"   accepted: {len(run.accepted)}   rejected: {len(run.rejected)}")
+    for v in run.accepted:
+        m = v.mention
+        where = f"{m.from_} -> {m.to}" if m.kind == "span" else (m.place or m.road)
+        flags = f" [{', '.join(v.flags)}]" if v.flags else ""
+        print(f"   + {m.kind:<6} {where!s:<30} {m.status:<10}{flags} | {m.evidence}")
+    for r in run.rejected:
+        shown = r.mention.evidence if r.mention else r.raw
+        print(f"   - [{r.reason}] {r.detail} | {shown}")
+
+
+def write_run(run: ExtractionRun, out_dir: Path) -> Path:
+    """Write the run JSON and return its path."""
+    path = out_dir / f"{run.advisory.id}.json"
+    path.write_text(json.dumps(run_to_json(run), ensure_ascii=False, indent=2), encoding="utf-8")
+    return path
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    """Command-line arguments."""
+    p = argparse.ArgumentParser(description="Extract and validate road mentions from advisories.")
+    p.add_argument("advisories", nargs="+", help="advisory JSON files")
+    p.add_argument("--dry-run", action="store_true", help="replay a saved response; do not call Bedrock")
+    p.add_argument("--response", type=Path, help="saved raw response (dry run, single advisory only)")
+    p.add_argument("--out", type=Path, default=OUT_DIR, help="output directory")
+    args = p.parse_args(argv)
+    if args.response and (not args.dry_run or len(args.advisories) != 1):
+        p.error("--response needs --dry-run and exactly one advisory")
+    return args
+
+
+def main(argv: list[str]) -> int:
+    """Extract every advisory given on the command line. Returns a process exit code."""
+    args = parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    failures = 0
+    for path in advisory_paths(args.advisories):
+        advisory = load_advisory(path)
+        try:
+            if args.dry_run:
+                run = extract_dry(advisory, args.response or args.out / "raw" / f"{advisory.id}.json")
+            else:
+                run = extract_live(advisory, args.out)
+        except ExtractionError as exc:
+            print(f"\n!! {advisory.id}: {exc}", file=sys.stderr)
+            failures += 1
+            continue
+        write_run(run, args.out)
+        print_summary(run)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

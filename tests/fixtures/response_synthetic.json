@@ -1,0 +1,12 @@
+{"mentions": [
+  {"kind": "beyond", "from": null, "to": null, "place": "Alpha", "direction_hint": null, "road": null,
+   "status": "closed", "restriction": null, "time_window": null, "duration_text": "until further orders",
+   "time_text": null, "evidence": "Traffic is closed beyond Alpha until further orders."},
+  {"kind": "span", "from": "Bravo", "to": "Charlie", "place": null, "direction_hint": null, "road": null,
+   "status": "restricted", "restriction": {"vehicle": "4x4_chains", "one_way": null, "other": null},
+   "time_window": null, "duration_text": null, "time_text": null,
+   "evidence": "Bravo to Charlie open for 4x4 with chains only."},
+  {"kind": "point", "from": null, "to": null, "place": "Delta", "direction_hint": null, "road": null,
+   "status": "closed", "restriction": null, "time_window": null, "duration_text": null,
+   "time_text": null, "evidence": "Delta is closed due to an avalanche."}
+]}
