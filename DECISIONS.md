@@ -41,3 +41,10 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
 - **multi_claim is a flag, never a rejection.** Owner-approved. Triggered by status keywords of more
   than one kind in the evidence, or the same evidence used with different statuses. "close" and
   "block" are deliberately not keywords ("close to X", "Lahaul block").
+- **Advisories carry `review_status` (pending_human | confirmed); extraction skips pending unless
+  `--include-pending`, eval only reads confirmed.** Follows the rule that nothing unconfirmed is evaluated.
+- **First advisories come from official district PDFs (hplahaulspiti.nic.in), transcribed by Claude
+  from an on-screen render.** The PDFs are images; downloading them needs Susan's OK. Each record says
+  it is an excerpt and must be checked word by word. Rejected: rewriting news summaries.
+- **News-quoted official text stays in data/advisories_local/ (gitignored)**; the public repo gets only
+  official wording plus URLs/metadata for news items. Copyright.

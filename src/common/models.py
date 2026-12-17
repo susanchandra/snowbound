@@ -7,6 +7,7 @@ from pydantic import BaseModel, field_validator
 
 SourceType = Literal["police_post", "district_admin", "pwd", "bro", "news_report"]
 Language = Literal["en", "hi", "mixed"]
+ReviewStatus = Literal["pending_human", "confirmed"]
 
 
 class Advisory(BaseModel):
@@ -22,6 +23,7 @@ class Advisory(BaseModel):
     image_path: Optional[str] = None
     collected_by: str
     notes: str = ""
+    review_status: ReviewStatus = "pending_human"  # only "confirmed" advisories are extracted and evaluated
 
     model_config = {"extra": "forbid"}
 

@@ -200,6 +200,7 @@ def run_to_json(run: ExtractionRun) -> dict[str, Any]:
         "advisory_id": a.id,
         "source_type": a.source_type,
         "language": a.language,
+        "review_status": a.review_status,
         "published_at": a.published_at.isoformat(),
         "model": run.model,
         "dry_run": run.dry_run,
@@ -238,6 +239,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--dry-run", action="store_true", help="replay a saved response; do not call Bedrock")
     p.add_argument("--response", type=Path, help="saved raw response (dry run, single advisory only)")
     p.add_argument("--out", type=Path, default=OUT_DIR, help="output directory")
+    p.add_argument("--include-pending", action="store_true",
+                   help="also extract advisories not yet confirmed by a human (never used for eval)")
     args = p.parse_args(argv)
     if args.response and (not args.dry_run or len(args.advisories) != 1):
         p.error("--response needs --dry-run and exactly one advisory")
@@ -251,6 +254,9 @@ def main(argv: list[str]) -> int:
     failures = 0
     for path in advisory_paths(args.advisories):
         advisory = load_advisory(path)
+        if advisory.review_status != "confirmed" and not args.include_pending:
+            print(f"skip {advisory.id}: review_status={advisory.review_status}")
+            continue
         try:
             if args.dry_run:
                 run = extract_dry(advisory, args.response or args.out / "raw" / f"{advisory.id}.json")

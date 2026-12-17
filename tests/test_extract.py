@@ -96,3 +96,16 @@ def test_call_log_appends_one_line_per_call(tmp_path):
     extract.log_call("a2", call, tmp_path)
     lines = (tmp_path / "calls.jsonl").read_text(encoding="utf-8").splitlines()
     assert [json.loads(line)["advisory_id"] for line in lines] == ["a1", "a2"]
+
+
+def test_cli_skips_pending_advisories_unless_asked(tmp_path, capsys):
+    data = json.loads((FIXTURES / "advisory_synthetic.json").read_text(encoding="utf-8"))
+    data["review_status"] = "pending_human"
+    pending = tmp_path / "pending.json"
+    pending.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    out = tmp_path / "out"
+    args = ["--dry-run", "--response", str(FIXTURES / "response_synthetic.json"), "--out", str(out), str(pending)]
+    assert extract.main(args) == 0
+    assert "review_status=pending_human" in capsys.readouterr().out and not list(out.glob("*.json"))
+    assert extract.main(args + ["--include-pending"]) == 0
+    assert len(list(out.glob("*.json"))) == 1

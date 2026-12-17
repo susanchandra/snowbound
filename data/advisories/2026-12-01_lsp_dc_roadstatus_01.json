@@ -1,0 +1,13 @@
+{
+  "id": "2026-12-01_lsp_dc_roadstatus_01",
+  "source_type": "district_admin",
+  "publisher": "District Administration Lahaul & Spiti",
+  "source_url": "https://cdn.s3waas.gov.in/s37647966b7343c29048673252e490f736/uploads/2026/12/17961198839292.pdf",
+  "published_at": "2026-12-01T09:00:00+05:30",
+  "language": "en",
+  "raw_text": "Daily Status report of Road /DTR/Water/Road Accident &Weather of District Lahaul &Spiti\nDated 01-12-2026\nTime 09:00 AM\nRohtang Pass to Sarchu (NH-003)\nRohtang to ATR North Portal –Open\n(10:30AM to 04:00 PM Only)\nATR North Portal to Sarchu–Open\n(Darcha to Sarchu 10:00AM to 02:00 PM Only)\nDarcha to Shinkula (D-S)\nDarcha to Shinkula – Open\n(10:00AM to 02:00 PM Only)\nSumdo- Kaza- Gramphu (NH-505)\nGramphu- Batal Road– Officially Closed\n(SKTT) Sansari-Killar-Tindi-Tandi Road\nSKTT road Tandi to Kurched –Open\nKurched to Kadu Nullah Closed due to maintenance work at Kurched Bridge (KM 58). The stretch will remain closed for vehicular traffic for two days from 01st to 02nd December 2026, until completion of the work.\nSumdo- Kaza- Gramphu (NH-505)\nSumdo to Lossar -Open\nLossar to Batal Officially Closed",
+  "image_path": null,
+  "collected_by": "claude (transcribed for susan)",
+  "notes": "Listed as 'Daily Status report of Road /DTR/Water/Road Accident &Weather of District Lahaul &Spiti' (01/12/2026) on https://hplahaulspiti.nic.in/notice_category/notifications/. Transcribed by Claude from an on-screen render at 88%; check word by word (dashes, 'Kadu Nullah' vs 'Khadu Nallah' in the 16 Dec report). Excerpt: road-status cells with their BRO road-stretch headings; non-road columns omitted. Hard cases: time windows ('10:30AM to 04:00 PM Only'), a window that applies to only part of a stretch ('Darcha to Sarchu'), timed closure for maintenance, 'ATR North Portal', spelling variants.",
+  "review_status": "pending_human"
+}

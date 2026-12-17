@@ -8,5 +8,6 @@
   "raw_text": "SYNTHETIC TEST TEXT, NOT A REAL ADVISORY.\nTraffic is closed beyond Alpha until further orders.\nBravo to Charlie open for 4x4 with chains only.",
   "image_path": null,
   "collected_by": "test",
-  "notes": "Synthetic fixture for tests. Place names are fictional."
+  "notes": "Synthetic fixture for tests. Place names are fictional.",
+  "review_status": "confirmed"
 }

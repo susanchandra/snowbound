@@ -104,11 +104,11 @@ def load_labels(path: Path, network: Network) -> dict[str, list[Label]]:
 
 
 def load_extractions(directory: Path) -> dict[str, dict[str, Any]]:
-    """Read out/extract/<id>.json files (not raw/ or calls.jsonl)."""
+    """Read out/extract/<id>.json files (not raw/ or calls.jsonl). Only human-confirmed advisories count."""
     if not directory.exists():
         return {}
     runs = (json.loads(p.read_text(encoding="utf-8")) for p in sorted(directory.glob("*.json")))
-    return {run["advisory_id"]: run for run in runs}
+    return {run["advisory_id"]: run for run in runs if run.get("review_status") == "confirmed"}
 
 
 # --- prediction ------------------------------------------------------------------------------

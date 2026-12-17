@@ -23,7 +23,7 @@ def mention(**kw) -> dict:
 
 def run(advisory_id: str, accepted: list[dict], rejected: list[str] = (), language: str = "en") -> dict:
     """A synthetic extraction run."""
-    return {"advisory_id": advisory_id, "language": language, "accepted": accepted,
+    return {"advisory_id": advisory_id, "language": language, "review_status": "confirmed", "accepted": accepted,
             "rejected": [{"reason": r, "detail": "", "mention": None, "raw": None} for r in rejected]}
 
 
@@ -181,3 +181,13 @@ def test_dry_run_output_feeds_eval(network, aliases, tmp_path):
     runs = run_eval.load_extractions(out)
     report = evaluate({}, runs, network, aliases)
     assert report["rates"]["model_mentions"] == 3 and report["rates"]["evidence_rejection_rate"] == round(1 / 3, 4)
+
+
+def test_eval_ignores_advisories_not_confirmed_by_a_human(tmp_path):
+    out = tmp_path / "extract"
+    out.mkdir()
+    (out / "a1.json").write_text(json.dumps(run("a1", [])), encoding="utf-8")
+    (out / "a2.json").write_text(json.dumps({**run("a2", []), "review_status": "pending_human"}), encoding="utf-8")
+    (out / "a3.json").write_text(json.dumps({k: v for k, v in run("a3", []).items() if k != "review_status"}),
+                                 encoding="utf-8")
+    assert list(run_eval.load_extractions(out)) == ["a1"]
