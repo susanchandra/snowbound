@@ -25,3 +25,39 @@ def test_confirm_sets_only_review_status(tmp_path, monkeypatch):
     monkeypatch.setattr(confirm, "ADVISORIES", tmp_path)
     confirm.confirm("syn")
     assert json.loads(path.read_text(encoding="utf-8")) == {"id": "syn", "raw_text": "अल्फा", "review_status": "confirmed"}
+
+
+def test_label_merge_replaces_same_advisory_only():
+    import json
+    from scripts.label_page import merge_label
+    lines = [json.dumps({"advisory_id": "a", "expected": []}), json.dumps({"advisory_id": "b", "expected": []})]
+    out = merge_label(lines, {"advisory_id": "a", "expected": [{"edge": "X"}]})
+    assert [json.loads(l)["advisory_id"] for l in out] == ["b", "a"]
+    assert json.loads(out[1])["expected"] == [{"edge": "X"}]
+
+
+def test_label_validation_rejects_unknown_edges_and_cleans_empty_restrictions():
+    import pytest
+    from scripts.label_page import validate_row
+    row = validate_row({"advisory_id": "a", "expected": [
+        {"edge": "E1", "status": "CLOSED", "restriction": {"vehicle": None, "one_way": None}}]}, {"E1"})
+    assert row["expected"][0]["restriction"] is None and row["labelled_by"] == "susan"
+    with pytest.raises(ValueError):
+        validate_row({"advisory_id": "a", "expected": [{"edge": "NOPE", "status": "CLOSED"}]}, {"E1"})
+    with pytest.raises(ValueError):
+        validate_row({"advisory_id": "a", "expected": [{"edge": "E1", "status": "OPEN"}]}, {"E1"})
+
+
+def test_label_page_never_reads_model_output():
+    from pathlib import Path
+    source = Path(__file__).parent.parent.joinpath("scripts", "label_page.py").read_text(encoding="utf-8")
+    assert "out/extract" not in source.replace("(out/extract)", "") and "extract" not in source.split("PAGE =")[1]
+
+
+def test_label_edges_are_in_corridor_order():
+    import json
+    from pathlib import Path
+    from scripts.label_page import ordered_edges
+    net = json.loads(Path(__file__).parent.parent.joinpath("data", "network.json").read_text(encoding="utf-8"))
+    ids = [e["id"] for e in ordered_edges(net)]
+    assert ids[0] == "MANALI__PALCHAN" and ids.index("ATSP__ATNP") < ids.index("DARCHA__ZINGZINGBAR")
