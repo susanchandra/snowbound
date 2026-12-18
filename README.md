@@ -1,50 +1,139 @@
 # Snowbound
 
-Sourced, time-aware road status for the Manali–Lahaul–Spiti corridor, built from official advisories.
-Every stretch shows its source and age, and old information is marked as old.
+**Sourced, time-aware road status for the Manali–Lahaul–Spiti corridor, built from official advisories.**
+Every stretch shows its source and its age, and old information is marked as old.
 
-Built by team Snowtrace for WeMakeDevs × AWS Winter Hacks (Dec 17–20, 2026).
+Built by Susan Chandra Bonkuri (team Snowtrace) for WeMakeDevs × AWS Winter Hacks, Dec 17–20, 2026.
 
-> Work in progress. See `CLAUDE.md` for the full design.
+> Shows what officials last published. Not a safety guarantee. Check with local police before travelling.
 
-## Run locally (step 1: extraction)
+## The problem
+
+On 5 Dec 2026 more than 200 vehicles were stuck in snow near the Atal Tunnel and were guided out
+overnight ([PTI via ThePrint, 5 Dec 2026](https://theprint.in/india/over-200-vehicles-stuck-in-snow-near-atal-tunnel-rescued-stranded-tourists-narrate-plight/3118776/)).
+
+Road information for this corridor exists, but it is scattered and often undated. On 18 Dec 2026 the
+Lahaul & Spiti district "Road Status" page showed "Manali to Keylong: Open" and "Keylong to Leh: Open" in
+a table with no date. Its footer read "Last Updated: 14.05.2024". The same district's dated report from
+16 Dec 2026 said Darcha–Sarchu (on the Keylong–Leh road) was "Officially Closed" until summer 2027.
+Both are official, and a reader cannot tell which one is current. Screenshot and HTML:
+[docs/evidence](docs/evidence/README.md).
+
+Snowbound turns each official advisory into claims about specific road stretches. Every claim carries
+the exact source sentence, and the page shows how old each status is.
+
+## What it does
+
+- **Operator** (a taxi operator or homestay owner) pastes an advisory they already received. The
+  model extracts mentions, code checks each one against the text, and the operator reviews a per-stretch
+  diff, approves it and publishes.
+- **Guests** open a read-only link that works on slow phones. Each stretch shows its status, source
+  and age, and stale entries are marked OLD. Tapping a stretch shows its history with the official
+  sentences. A slider replays the record as it stood at any earlier time, and "Copy as text" gives
+  a summary to paste into WhatsApp.
+- Four states only: **CLOSED**, **RESTRICTED**, **NO CLOSURE REPORTED**, **NO INFORMATION**.
+  The guest page never says "safe" or "open", and a test enforces that.
+
+## How it works
+
+![architecture](docs/architecture.svg)
+
+1. **Extraction (AI only reads).** Claude Haiku 5.5 on Amazon Bedrock returns a JSON list of mentions
+   (span / point / beyond / upto / road) using structured outputs. Each mention carries its evidence
+   sentence in the original script, Hindi included. Every response is cached by input hash and
+   never re-requested.
+2. **Evidence validation (code).** After Unicode, quote, dash, digit and "4×4" normalisation, the
+   evidence must be a substring of the advisory, and it must be a whole sentence or line, not a fragment
+   (a fragment can drop a "not"). Place names must appear in their own evidence. Duplicates and
+   conflicting duplicates are resolved towards the more cautious status. A sentence with more than one
+   kind of status word is flagged `multi_claim` for the operator.
+3. **Resolver (code).** Place names go through an alias table (English, Hindi, spelling variants) to a
+   graph of 29 atomic road stretches. A span becomes a shortest path. "Beyond X" follows the road through
+   X to its end or the next junction. "Up to X" implies closure beyond X, stored as `inferred` and
+   shown differently. Unknown names are listed as UNMAPPED and never guessed.
+4. **Event log and fold (code).** Status is never stored. Approved claims are appended as events
+   (DynamoDB, conditional put). Status at time T is computed from events reported at or before T:
+   newest wins, then the more authoritative source. Retractions are events too.
+5. **Staleness (code).** Each status has a fresh window: 24 h for a closure, 7 days "until further
+   orders", 30 days seasonal, 12 h for restrictions and "no closure reported". After that the stretch
+   keeps its last status, marked OLD with its age. Nothing is hidden.
+
+## Evaluation
+
+Labels in `eval/labels.jsonl` were written from the advisory text, blind to model output.
+Claude drafted them from the text (`eval/labels.draft.jsonl`), and Susan checks and corrects every row
+in the labelling page, which records how many rows were changed. _(Labelling in progress.)_
+
+| Metric | Value |
+|---|---|
+| Advisories (labelled / total) | _pending labels_ / 13 |
+| Edge-level status precision / recall | _pending_ |
+| Restriction precision / recall | _pending_ |
+| Evidence rejection rate | _pending_ |
+| UNMAPPED / inferred / open-ended / multi_claim rates | _pending_ |
+
+Full report: [eval/RESULTS.md](eval/RESULTS.md) (written after the live run).
+
+## Data
+
+- **13 official advisories** (`data/advisories/`) from Lahaul & Spiti and Kullu district
+  administrations: 8 from this winter, and 5 orders from 2024–2026 recovered from the Wayback Machine.
+  Two are in Hindi. Each has its source PDF (or URL and sha256 when over 1 MB) and a sidecar in `data/raw/`.
+- **Transcripts.** Claude transcribed the PDFs, and an independent Bedrock vision transcription was
+  compared line by line (`scripts/transcribe_check.py`). Advisories where both agree are marked
+  `double_verified`; differences are resolved by zooming into the page image. Susan spot-checks
+  two at random. _(Runs once AWS is active; until then all 13 are `pending_human`.)_
+- **Road network** (`data/network.json`): 29 nodes and 29 stretches, each with a cited source
+  (OpenStreetMap and official documents) and a confidence level.
+
+## Limitations
+
+- Low-confidence network items stay flagged ([data/NETWORK_REVIEW.md](data/NETWORK_REVIEW.md)): the
+  order of Koksar and Kuthbihal near the north portal (Kuthbihal is mapped to Koksar), some intermediate
+  nodes, and road numbering on the Gramphu–Koksar link (carries both NH-505 and NH-3).
+- Places not in the network are reported as UNMAPPED, not resolved: Khadu/Kadhu Nallah, Kurched,
+  Stingri, Commander Nala, Kukumseri, 15 Mile.
+- Code cannot tell which status in a multi-status sentence belongs to which stretch. Those sentences
+  are flagged `multi_claim` for the operator.
+- There were few Hindi road orders in the archives (2 of 13), so the Hindi results are thin.
+- One operator, a shared token, no user accounts. No forecasts and no alerts.
+
+## Run it
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m pytest
+.venv\Scripts\python -m pytest -q
 ```
-
-Extract mentions from one advisory (needs AWS credentials with Bedrock access, region ap-south-1):
-
+Whole pipeline offline (hand-written synthetic responses, no AWS):
 ```powershell
-$env:AWS_REGION = "ap-south-1"
-.venv\Scripts\python -m src.extract.extract data/advisories/<id>.json
+.venv\Scripts\python -m scripts.offline_pipeline
 ```
-
-Output goes to `out/extract/<id>.json` with accepted and rejected mentions. Each live call also
-saves the raw response to `out/extract/raw/<id>.json` and logs tokens to `out/extract/calls.jsonl`.
-
-Replay a saved response without AWS:
-
 ```powershell
-.venv\Scripts\python -m src.extract.extract --dry-run data/advisories/<id>.json
+.venv\Scripts\python -m scripts.serve_local --store out/offline/store
 ```
+Then open http://127.0.0.1:8780 (guest) and http://127.0.0.1:8780/operator (token `local`).
 
-## Evaluate
-
-Needs the human-verified `data/network.json` and `data/aliases.json`. Labels go in
-`eval/labels.jsonl` (format in `eval/run_eval.py`), written from the raw text before looking at output.
-
+Deploy to AWS (ap-south-1): budgets, model check, second transcription, deploy and smoke test:
 ```powershell
-.venv\Scripts\python -m eval.run_eval
+powershell -ExecutionPolicy Bypass -File scripts\go_live.ps1 -AlertEmail <your email>
 ```
+Teardown (deletes the stack, tables and artifacts bucket):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\teardown.ps1
+```
+
+AWS used: Bedrock (Claude Haiku 5.5), one Lambda with a Function URL, four on-demand DynamoDB tables,
+an S3 bucket for deploy artifacts, CloudWatch Logs (3-day retention). No VPC, no NAT, no API Gateway,
+nothing billed per hour.
 
 ## AI tools used
 
-- **Claude Code (Claude Opus 5.5)**: design review of the brief, project scaffolding, extraction prompt,
-  evidence validation, resolver, event fold, staleness, time resolution, eval harness, and their
-  tests (on synthetic data only). All advisory data, geography and labels are collected and checked
-  by the team.
-- **Claude on Amazon Bedrock**: at runtime, extracts road mentions from advisory text. It never decides
-  a status; deterministic code does.
+- **Claude Code (Claude Opus 5.5)** wrote most of the code and tests under Susan's direction: the
+  extraction prompt, evidence validation, resolver, fold, staleness, API, pages, deploy scripts and
+  eval harness. It also searched official sites and the Wayback Machine for advisories, transcribed
+  the advisory PDFs, proposed the road network with cited sources, drafted the eval labels from the
+  text (checked and corrected by Susan) and drafted these docs. Design decisions are logged in
+  [DECISIONS.md](DECISIONS.md).
+- **Claude Haiku 5.5 on Amazon Bedrock** extracts road mentions at runtime, and a Bedrock vision
+  model does the second transcription. Neither decides a status; deterministic, tested code does.
