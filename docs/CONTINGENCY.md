@@ -19,7 +19,43 @@ Susan's "go B".
   - The agreement numbers (Susan vs Claude labels) don't need Bedrock and can still be shown.
 - **Cost:** $0 extra.
 
-## Option B: local open-source model for extraction (not started)
+## Option B: local open-source model for extraction (PREPARED, not run)
+
+Prepared on 18 Dec; nothing has been extracted:
+- **Machine:** 16 GB RAM (about 1.6 GB free while other programs run), RTX 3050 Laptop with 4 GB VRAM,
+  Ryzen 5 5600H, D: 173 GB free, C: 11 GB free.
+- **Model: `qwen3:4b`, 2.5 GB** (Ollama registry). It fits entirely in the 4 GB of VRAM with room for
+  an 8K context. It is the strongest multilingual model of the candidates that fit (Hindi matters
+  here). Rejected:
+  - qwen2.5:7b (4.68 GB): spills out of VRAM into the scarce free RAM.
+  - qwen2.5:3b (1.93 GB) and llama3.2:3b (2.02 GB): smaller and weaker.
+  - gemma3:4b (3.35 GB): bigger, and carries a vision projector we don't need.
+- **Ollama v0.40.24:** official portable Windows zip, 1.78 GB with CUDA, unpacked in D:\tools\ollama.
+  Models go in D:\tools\ollama-models. `scripts\ollama_serve.ps1` starts the server on 127.0.0.1 only.
+- **strands-agents 1.70.0 + ollama 0.6.5** are in the venv. They are not in requirements.txt: CI and
+  Lambda don't need them, and the tests use a fake.
+- **Call path:** `call_local` in src/extract/extract.py, model ID `ollama:qwen3:4b`.
+  - It uses the non-deprecated `OllamaModel.structured_output`. Our JSON schema becomes Ollama's
+    `format` (constrained decoding), with the same system prompt and thinking off.
+  - The answer is re-serialised and goes through the same parse + validation as every other model.
+  - Ollama down, model not pulled, or Strands missing (Lambda) all count as model access errors, so
+    the app shows the graceful 503.
+  - Tested in tests/test_local_model.py (7 tests, fake Strands).
+
+On "go B" (about 10 minutes plus run time):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\ollama_serve.ps1 -Pull
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\ollama_serve.ps1
+```
+Leave the second one running. Then, in another terminal:
+```powershell
+.venv\Scripts\python -m scripts.compare_models ollama:qwen3:4b
+```
+After that, the steps below.
+
+### Original plan (steps after "go B")
 Strands Agents (AWS's open-source agent SDK) with a local model through Ollama. Free, runs on this laptop.
 
 Steps after "go B":

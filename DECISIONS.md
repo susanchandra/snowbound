@@ -138,3 +138,10 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
 - **18 Dec, ops**: one JSON log line per request (no bodies or tokens); unexpected errors are logged and
   re-raised so the Lambda Errors metric sees them; alarm snowbound-lambda-errors (SNS email only if
   AlarmEmail is given); GitHub Actions CI runs pytest; pytest.ini testpaths = tests.
+- **18 Dec, root cause**: new-account Nova Lite quotas in ap-south-1 are 0. L-89F8391A (cross-region RPM)
+  and L-45E0AD92 (max tokens/day) are not adjustable; the TPM increase was requested and a support case
+  opened (Susan).
+- **18 Dec, contingency B prepared**: qwen3:4b (2.5 GB) chosen by hardware (4 GB VRAM, little free RAM);
+  portable Ollama v0.40.24 on D:; Strands `OllamaModel.structured_output` (Agent.structured_output is
+  deprecated); local answers go through the identical validation; tests use a fake Strands. Extraction
+  waits for Susan's "go B" (decision Sat 19 Dec, 10:00 IST).

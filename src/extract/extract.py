@@ -11,6 +11,7 @@ Environment:
     AWS_REGION                     default ap-south-1
     SNOWBOUND_MODEL_ID             default anthropic.claude-haiku-5-5
     SNOWBOUND_FALLBACK_MODEL_ID    default apac.amazon.nova-lite-v1:0; used only if Bedrock refuses
+    (a model ID starting "ollama:" runs locally via Strands Agents + Ollama: contingency B only)
                                    the main model (access not granted). Set to "" to disable.
     SNOWBOUND_EFFORT               default medium (low | medium | high)
     SNOWBOUND_PRICE_INPUT_PER_MTOK, SNOWBOUND_PRICE_OUTPUT_PER_MTOK
@@ -197,8 +198,55 @@ def strip_code_fence(text: str) -> str:
     return t.strip()
 
 
+LOCAL_PREFIX = "ollama:"  # contingency B: e.g. "ollama:qwen3:4b" (docs/CONTINGENCY.md); never the default
+
+
+def call_local(advisory: Advisory, model: str, region: str) -> ModelCall:
+    """A local open-source model through Strands Agents + Ollama (contingency B, only on Susan's "go B").
+
+    Same system prompt and the same JSON schema as Claude, sent as Ollama's `format`, so decoding is
+    constrained to the schema. The answer is re-serialised to JSON and then parsed and validated exactly
+    like every other model's (evidence check, whole sentence, places, multi_claim). Local calls cost
+    nothing, so usage is logged as 0 tokens.
+    """
+    import asyncio
+
+    try:
+        from strands.models.ollama import OllamaModel
+    except ImportError as exc:  # e.g. on Lambda: local models run only on the operator's laptop
+        raise ModelAccessError(f"local model '{model}' is not available here (strands-agents not installed)") from exc
+
+    host = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
+    local = OllamaModel(host, model_id=model.removeprefix(LOCAL_PREFIX), keep_alive="10m", max_tokens=4000,
+                        options={"num_ctx": 8192}, additional_args={"think": False})
+    prompt = [{"role": "user", "content": [{"text": advisory_message(advisory)}]}]
+
+    async def run() -> ExtractionResult:
+        result = None
+        async for event in local.structured_output(ExtractionResult, prompt, system_prompt=SYSTEM_PROMPT):
+            result = event.get("output", result)
+        if result is None:
+            raise ExtractionError(f"local model '{model}' returned no output")
+        return result
+
+    try:
+        result = asyncio.run(run())
+    except ExtractionError:
+        raise
+    except (ConnectionError, OSError) as exc:
+        raise ModelAccessError(f"Ollama is not reachable at {host} for '{model}' ({exc}). Start it: ollama serve") from exc
+    except Exception as exc:
+        if "not found" in str(exc).lower():
+            raise ModelAccessError(f"local model '{model}' is not pulled: ollama pull {model.removeprefix(LOCAL_PREFIX)}") from exc
+        raise ExtractionError(f"local model '{model}' failed: {exc}") from exc
+    raw = json.dumps(result.model_dump(by_alias=True), ensure_ascii=False)
+    return ModelCall(raw, model, {"input_tokens": 0, "output_tokens": 0})
+
+
 def call_one(advisory: Advisory, model: str, region: str) -> ModelCall:
     """Route to the right API for the model ID."""
+    if model.startswith(LOCAL_PREFIX):
+        return call_local(advisory, model, region)
     if model.startswith("amazon.nova") or ".amazon.nova" in model:
         return call_nova(advisory, model, region)
     return call_claude(advisory, model, region)
