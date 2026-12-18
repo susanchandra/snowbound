@@ -1,0 +1,33 @@
+{
+ "_SYNTHETIC": "Hand-written test response for the offline pipeline. NOT model output; never used for metrics.",
+ "mentions": [
+  {
+   "kind": "beyond",
+   "from": null,
+   "to": null,
+   "place": "Gulaba",
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": "till further orders",
+   "time_text": null,
+   "evidence": "1. All types of Vehicular movement beyond Gulaba is strictly prohibited till further orders."
+  },
+  {
+   "kind": "upto",
+   "from": null,
+   "to": null,
+   "place": "Gulaba",
+   "direction_hint": null,
+   "road": null,
+   "status": "open",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "2. Traffic shall be allowed only up to Gulaba, in accordance with conditions issued by the Hon’ble NGT from time to time."
+  }
+ ]
+}

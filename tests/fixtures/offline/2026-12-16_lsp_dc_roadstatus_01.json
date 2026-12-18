@@ -1,0 +1,143 @@
+{
+ "_SYNTHETIC": "Hand-written test response for the offline pipeline. NOT model output; never used for metrics.",
+ "mentions": [
+  {
+   "kind": "span",
+   "from": "Rohtang",
+   "to": "Gramphu",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Rohtang to Gramphu- Officially Closed"
+  },
+  {
+   "kind": "span",
+   "from": "Koksar",
+   "to": "Darcha",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "open",
+   "restriction": {
+    "vehicle": "4x4",
+    "one_way": null,
+    "other": null
+   },
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Koksar to Darcha– Open 4X4 Vehicle"
+  },
+  {
+   "kind": "span",
+   "from": "Darcha",
+   "to": "Sarchu",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Darcha to Sarchu- Officially Closed"
+  },
+  {
+   "kind": "span",
+   "from": "Darcha",
+   "to": "Shinkula",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Darcha to Shinkula –Closed Due to snowfall"
+  },
+  {
+   "kind": "span",
+   "from": "Gramphu",
+   "to": "Batal",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Gramphu- Batal Road– Officially Closed"
+  },
+  {
+   "kind": "span",
+   "from": "Tandi",
+   "to": "Khadu Nallah",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "open",
+   "restriction": {
+    "vehicle": "4x4_chains",
+    "one_way": null,
+    "other": null
+   },
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "SKTT road Tandi to Khadu Nallah -Open 4x4 Vehicle with Snow chain"
+  },
+  {
+   "kind": "span",
+   "from": "Sumdo",
+   "to": "Lossar",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "open",
+   "restriction": {
+    "vehicle": "4x4",
+    "one_way": null,
+    "other": null
+   },
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Sumdo to Lossar– Open for 4x4 Vehicle"
+  },
+  {
+   "kind": "span",
+   "from": "Lossar",
+   "to": "Batal",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Lossar to Batal – Officially Closed"
+  },
+  {
+   "kind": "span",
+   "from": "Rohtang",
+   "to": "Gramphu",
+   "place": null,
+   "direction_hint": null,
+   "road": "NH-03",
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": "till summer of 2027",
+   "time_text": "from 8th December 2026",
+   "evidence": "1. The Rohtang to Gramphu and Darcha to Sarchu on NH-03 Closed from 8th December 2026 onwards till summer of 2027"
+  }
+ ]
+}

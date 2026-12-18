@@ -7,7 +7,7 @@
 <meta property="og:description" content="__OG_DESC__">
 <meta property="og:type" content="website">
 <style>
-:root{--ink:#1d2b38;--mute:#5b6b7a;--line:#d8e0e8;--bg:#f4f7fa;--card:#fff;--closed:#9b2c2c;--restr:#8a5a00;--ncr:#2f5f7a;--unk:#6b7785}
+:root{color-scheme:light;--ink:#1d2b38;--mute:#5b6b7a;--line:#d8e0e8;--bg:#f4f7fa;--card:#fff;--closed:#9b2c2c;--restr:#8a5a00;--ncr:#2f5f7a;--unk:#6b7785}
 *{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 header{background:#22384d;color:#fff;padding:12px 14px}header h1{font-size:19px;margin:0}header p{margin:4px 0 0;font-size:14px;opacity:.9}
 main{max-width:720px;margin:0 auto;padding:10px}
@@ -15,12 +15,15 @@ main{max-width:720px;margin:0 auto;padding:10px}
 .e{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--unk);border-radius:6px;margin:6px 0;padding:8px 10px}
 .e summary{cursor:pointer;list-style:none}.e summary::-webkit-details-marker{display:none}
 .e .n{font-weight:600}.e .s{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;border:1px solid currentColor}
-.e .l{font-size:14px;color:var(--mute);margin-top:2px}
+.e .l{display:block;font-size:14px;color:#3d4c5a;margin-top:2px}
+.e summary:focus-visible{outline:3px solid #1d63a8;outline-offset:3px;border-radius:3px}
+.sum{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0}
 .CLOSED{border-left-color:var(--closed)}.CLOSED .s{color:var(--closed)}
 .RESTRICTED{border-left-color:var(--restr)}.RESTRICTED .s{color:var(--restr)}
 .NO_CLOSURE_REPORTED{border-left-color:var(--ncr)}.NO_CLOSURE_REPORTED .s{color:var(--ncr)}
 .UNKNOWN .s{color:var(--unk)}
-.stale{opacity:.62;border-left-style:dashed}.stale .l::after{content:""}
+.stale{background:#f3f3ef;border-left-style:dashed}.stale .s{border-style:dashed}
+.UNKNOWN{padding:5px 10px}.UNKNOWN .n{font-weight:500;color:#3d4c5a}
 .inf{font-style:italic}
 .h{font-size:14px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .h li{margin:4px 0}.h q{display:block;color:var(--mute);font-size:13px;margin:2px 0 0 0}.h .x{text-decoration:line-through}
@@ -34,12 +37,13 @@ footer{max-width:720px;margin:14px auto 28px;padding:0 12px;font-size:13px;color
 <p>What officials last published for each stretch, with source and age. <span id="asof">__ASOF__</span></p></header>
 <main>
 <div class="bar" id="tools" hidden>
-<label for="t">Replay the record: <b id="tl">now</b></label>
-<input id="t" type="range" min="0" max="1000" value="1000" step="1">
+<label for="t">Replay the record as it stood at: <b id="tl">now</b></label>
+<input id="t" type="range" min="0" max="1000" value="1000" step="1" aria-describedby="tl">
+<div class="key" style="display:flex;justify-content:space-between"><span id="t0"></span><span>now</span></div>
 <button id="copy" type="button">Copy as text</button> <span id="cm" class="key"></span>
 </div>
-<p class="key">Tap a stretch for its history and the official sentence behind it. Faded = older than its fresh window; it may have changed.</p>
-<div id="strip">__ROWS__</div>
+<p class="key">Tap a stretch for its history and the official sentence behind it. <b>OLD</b> = older than its fresh window (24 h for a normal closure, 12 h for restrictions); it may have changed.</p>
+<div id="strip" aria-live="polite">__ROWS__</div>
 </main>
 <footer>Shows what officials last published. Not a safety guarantee. Check with local police before travelling.
 <br>Sources: District Administration / DDMA Lahaul &amp; Spiti, District Magistrate Kullu. Built for WeMakeDevs × AWS Winter Hacks.</footer>
@@ -51,6 +55,7 @@ var tools = document.getElementById("tools"); tools.hidden = false;
 var slider = document.getElementById("t"), label = document.getElementById("tl");
 function iso(v){ return new Date(t0 + (t1 - t0) * v / 1000).toISOString(); }
 function fmt(s){ return new Date(s).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}); }
+document.getElementById("t0").textContent = fmt(R[0]);
 var timer; slider.oninput = function(){ label.textContent = slider.value == 1000 ? "now" : fmt(iso(slider.value));
   clearTimeout(timer); timer = setTimeout(load, 250); };
 function load(){ var q = slider.value == 1000 ? "" : "?as_of=" + encodeURIComponent(iso(slider.value));
@@ -62,7 +67,7 @@ hook();
 document.getElementById("copy").onclick = function(){
   var lines = ["Manali–Lahaul–Spiti road status (Snowbound) — " + label.textContent];
   [].forEach.call(document.querySelectorAll("details.e"), function(d){
-    lines.push("• " + d.querySelector(".n").textContent + ": " + d.querySelector(".l").textContent); });
+    lines.push("• " + d.querySelector(".n").textContent + ": " + (d.querySelector(".l") ? d.querySelector(".l").textContent : "No information")); });
   lines.push("Shows what officials last published. Not a safety guarantee. Check with local police before travelling.");
   lines.push(location.href);
   var text = lines.join("\n"), cm = document.getElementById("cm");

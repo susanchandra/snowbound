@@ -1,0 +1,61 @@
+{
+ "_SYNTHETIC": "Hand-written test response for the offline pipeline. NOT model output; never used for metrics.",
+ "mentions": [
+  {
+   "kind": "span",
+   "from": "Gramphu",
+   "to": "Batal",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Gramphu- Batal Road– Officially Closed"
+  },
+  {
+   "kind": "span",
+   "from": "Sumdo",
+   "to": "Lossar",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "open",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Sumdo to Lossar -Open"
+  },
+  {
+   "kind": "span",
+   "from": "Lossar",
+   "to": "Batal",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Lossar to Batal Officially Closed"
+  },
+  {
+   "kind": "span",
+   "from": "Kurched",
+   "to": "Kadu Nullah",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "closed",
+   "restriction": null,
+   "time_window": null,
+   "duration_text": null,
+   "time_text": null,
+   "evidence": "Kurched to Kadu Nullah Closed due to maintenance"
+  }
+ ]
+}

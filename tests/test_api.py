@@ -168,3 +168,9 @@ def test_event_round_trip_through_the_store(svc):
     events = svc.approve(pub["publish_id"], [c["claim_id"] for m in svc.review(pub["publish_id"])["mentions"] for c in m["claims"]])
     assert [event_from_dict(event_to_dict(e)) for e in events] == events
     assert sorted(svc.store.events(), key=lambda e: e.event_id) == sorted(events, key=lambda e: e.event_id)
+
+
+def test_offline_pipeline_end_to_end(capsys):
+    from scripts.offline_pipeline import main
+    assert main() == 0
+    assert "OFFLINE PIPELINE OK" in capsys.readouterr().out

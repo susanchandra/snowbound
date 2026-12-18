@@ -20,16 +20,23 @@ e = html.escape
 
 def strip_html(rows: list[dict[str, Any]]) -> str:
     """The corridor strip: one <details> per edge, grouped by road, in corridor order."""
-    out, road = [], None
+    counts = {k: sum(1 for r in rows if r["status"] == k) for k in STATUS_LABEL}
+    old = sum(1 for r in rows if r["stale"])
+    parts = [f"{counts['CLOSED']} closed", f"{counts['RESTRICTED']} restricted",
+             f"{counts['NO_CLOSURE_REPORTED']} no closure reported", f"{counts['UNKNOWN']} no information"]
+    out = [f'<p class="sum"><b>{len(rows)} stretches:</b> {" · ".join(parts)}'
+           + (f" · {old} older than their fresh window" if old else "") + "</p>"]
+    road = None
     for r in rows:
         if r["road"] != road:
             road = r["road"]
             out.append(f'<h2 class="road">{e(ROAD_LABEL.get(road, road or ""))}</h2>')
         classes = " ".join(c for c in ("e", r["status"], "stale" if r["stale"] else "", "inf" if r["inferred"] else "") if c)
         note = " (inferred from another stretch's report)" if r["inferred"] else ""
+        badge = STATUS_LABEL[r["status"]] + (" · OLD" if r["stale"] else "")
+        line = "" if r["status"] == "UNKNOWN" else f'<span class="l">{e(r["line"])}{note}</span>'
         out.append(f'<details class="{classes}" data-edge="{e(r["edge_id"])}"><summary>'
-                   f'<span class="s">{STATUS_LABEL[r["status"]]}</span><span class="n">{e(r["edge"])}</span>'
-                   f'<div class="l">{e(r["line"])}{note}</div></summary></details>')
+                   f'<span class="s">{badge}</span> <span class="n">{e(r["edge"])}</span>{line}</summary></details>')
     return "\n".join(out)
 
 

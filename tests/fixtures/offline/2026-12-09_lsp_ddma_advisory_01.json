@@ -1,0 +1,23 @@
+{
+ "_SYNTHETIC": "Hand-written test response for the offline pipeline. NOT model output; never used for metrics.",
+ "mentions": [
+  {
+   "kind": "span",
+   "from": "कोकसर",
+   "to": "सिस्सू",
+   "place": null,
+   "direction_hint": null,
+   "road": null,
+   "status": "restricted",
+   "restriction": {
+    "vehicle": "4x4",
+    "one_way": null,
+    "other": null
+   },
+   "time_window": null,
+   "duration_text": null,
+   "time_text": "दिनांक 09 दिसंबर 2026 को सायं 04:00 बजे के पश्चात",
+   "evidence": "2. स्थानीय वाहनों के लिए निर्देश: दिनांक 09 दिसंबर 2026 को सायं 04:00 बजे के पश्चात कोकसर-सिस्सू-ATR मार्ग पर स्थानीय निवासियों के वाहनों की आवाजाही केवल 4×4 (फोर-व्हील ड्राइव) वाहनों के माध्यम से ही अनुमति होगी। यह अनुमति सड़क एवं मौसम की स्थिति तथा प्रशासन द्वारा जारी यातायात निर्देशों के अधीन रहेगी।"
+  }
+ ]
+}
