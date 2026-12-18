@@ -33,7 +33,7 @@ section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;
 ol{background:#fff;border:1px solid #c9d4de;margin:0;padding:8px 8px 8px 44px;font-family:ui-monospace,monospace;font-size:14px}
 li{white-space:pre-wrap;padding:2px 0;border-bottom:1px dotted #e3e9ef}
 ins{background:#c8f0d2;text-decoration:none}del{background:#f8c9c9}
-.status{font-weight:700}.pending_human{color:#a15c00}.confirmed{color:#1b7a3a}
+.status{font-weight:700}.pending_human{color:#a15c00}.confirmed,.double_verified{color:#1b7a3a}
 code{background:#e8eef3;padding:1px 4px}
 """
 

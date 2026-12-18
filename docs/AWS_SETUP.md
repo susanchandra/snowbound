@@ -8,7 +8,9 @@ Region for everything: **Asia Pacific (Mumbai) ap-south-1**.
 2. Search **Billing and Cost Management** → left menu **Credits**.
 3. Note the remaining amount and expiry date. Tell Claude the number (for STATUS.md).
 
-## 2. Budget alerts at $1 and $5
+## 2. Budget alerts ($1 and $5)
+Claude creates these with the CLI once step 4 works (`snowbound-1usd`, `snowbound-5usd`, email alerts,
+credits not counted against them). To make them by hand instead:
 1. Billing and Cost Management → **Budgets** → **Create budget**.
 2. Choose **Customize (advanced)** → **Cost budget**.
 3. Name `snowbound-1usd`, period Monthly, amount **1.00**.
@@ -22,25 +24,21 @@ Region for everything: **Asia Pacific (Mumbai) ap-south-1**.
 2. Permissions → **Attach policies directly**. For the hackathon, attach:
    - `AmazonBedrockFullAccess`
    - `AWSCloudFormationFullAccess`, `AmazonS3FullAccess`, `AmazonDynamoDBFullAccess`,
-     `AWSLambda_FullAccess`, `IAMFullAccess`, `CloudWatchLogsFullAccess` (needed by SAM deploy, Phase F)
+     `AWSLambda_FullAccess`, `IAMFullAccess`, `CloudWatchLogsFullAccess` (needed by the deploy)
+   - `AWSBudgetsActionsWithAWSResourceControlAccess` (so the CLI can create the budget alerts)
    Delete the user after the hackathon (teardown in README).
 3. Open the user → **Security credentials** → **Create access key** → "Command Line Interface (CLI)".
    Download the .csv and keep it outside the repo. Never paste the keys into chat.
 
-## 4. Install and configure the CLI (PowerShell)
+## 4. Configure the CLI (PowerShell)
+The AWS CLI is already installed (per user, 18 Dec). SAM CLI is not needed: the template deploys with
+`aws cloudformation deploy`. Open a new terminal, then:
 ```powershell
-winget install -e --id Amazon.AWSCLI
-```
-```powershell
-winget install -e --id Amazon.SAM-CLI
-```
-Open a new terminal, then:
-```powershell
-aws configure
+& "$env:LOCALAPPDATA\Programs\Amazon\AWSCLIV2\aws.exe" configure
 ```
 Enter the access key, the secret, region `ap-south-1`, output `json`. Check:
 ```powershell
-aws sts get-caller-identity
+& "$env:LOCALAPPDATA\Programs\Amazon\AWSCLIV2\aws.exe" sts get-caller-identity
 ```
 It must show `user/snowbound-cli`, not `root`.
 

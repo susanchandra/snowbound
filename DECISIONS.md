@@ -91,3 +91,17 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
   owner decided Gramphu–Koksar carries both, and the district reports list "Koksar to Darcha" (which runs
   over Koksar–ATNP) under NH-003, so the same applies to Koksar–ATNP.
 - **Network promoted** to data/network.json and data/aliases.json (owner-approved). Kuthbihal → KOKSAR alias, low confidence.
+- **5 past-winter orders from the Wayback Machine** (Kullu 2024-02-01, 2024-03-28, 2025-12-19, 2026-01-02;
+  L&S 2024-02-09). Found via the CDX index of each district's CDN; only small winter PDFs were checked.
+  One PDF is 10 MB: kept locally, gitignored, URL + sha256 in its sidecar. Hindi target (5) not met: no
+  Hindi road orders in the archives.
+- **One Lambda serves everything** (guest HTML server-rendered from the event log, operator page, JSON
+  API) behind a Function URL; no Amplify, no S3 website, no API Gateway. Fewer moving parts and the
+  guest page works without JS. The "snapshot" is the server-rendered HTML (cached 60 s).
+- **DynamoDB items store their payload as one JSON string** (no Decimal conversion, same shape as the
+  local store). Events use a conditional put so the log is append-only in the database too.
+- **Deploy without SAM CLI or Docker**: Linux wheels via `pip --platform manylinux2014_x86_64`, then
+  `aws cloudformation package/deploy` (the SAM transform runs in CloudFormation).
+- **Operator token** generated into .env (gitignored) by deploy.ps1; passed as a NoEcho parameter.
+- **double_verified** review status (owner instruction): saved transcript (by Claude from the image)
+  and an independent Bedrock vision transcription agree on every saved line. Counted like confirmed.

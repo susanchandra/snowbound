@@ -61,3 +61,20 @@ def test_label_edges_are_in_corridor_order():
     net = json.loads(Path(__file__).parent.parent.joinpath("data", "network.json").read_text(encoding="utf-8"))
     ids = [e["id"] for e in ordered_edges(net)]
     assert ids[0] == "MANALI__PALCHAN" and ids.index("ATSP__ATNP") < ids.index("DARCHA__ZINGZINGBAR")
+
+
+def test_transcription_check_one_way_line_match():
+    from scripts.transcribe_check import line_diffs
+    model = "HEADER\nRohtang to Gramphu- Closed\nGramphu to ATR North Portal- Open 4x4 Vehicle\nCopy to: SP"
+    assert line_diffs("Rohtang to Gramphu- Closed\nGramphu to ATR North Portal- Open 4x4 Vehicle", model) == []
+    d = line_diffs("Rohtang to Gramphoo- Closed", model)
+    assert len(d) == 1 and "Gramphu" in d[0]["diff"]
+    assert line_diffs("Sissu to Darcha closed", model)[0]["diff"]
+
+
+def test_eval_counts_double_verified_advisories(tmp_path):
+    import json
+    from eval.run_eval import load_extractions
+    for i, status in enumerate(["double_verified", "confirmed", "pending_human"]):
+        (tmp_path / f"a{i}.json").write_text(json.dumps({"advisory_id": f"a{i}", "review_status": status}), encoding="utf-8")
+    assert sorted(load_extractions(tmp_path)) == ["a0", "a1"]

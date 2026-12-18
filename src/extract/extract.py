@@ -35,7 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from src.common.models import Advisory
+from src.common.models import REVIEWED, Advisory
 from src.extract.parse import ExtractionError, parse_model_output
 from src.extract.prompt import SYSTEM_PROMPT, user_message
 from src.extract.schema import ExtractionResult, Mention
@@ -371,7 +371,7 @@ def main(argv: list[str]) -> int:
     failures = 0
     for path in advisory_paths(args.advisories):
         advisory = load_advisory(path)
-        if advisory.review_status != "confirmed" and not args.include_pending:
+        if advisory.review_status not in REVIEWED and not args.include_pending:
             print(f"skip {advisory.id}: review_status={advisory.review_status}")
             continue
         try:

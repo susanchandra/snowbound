@@ -19,6 +19,8 @@ A metric with nothing to divide by is reported as null, never as 0 or 100%.
 """
 
 import argparse
+
+from src.common.models import REVIEWED
 import json
 import sys
 from collections import Counter, defaultdict
@@ -108,7 +110,7 @@ def load_extractions(directory: Path) -> dict[str, dict[str, Any]]:
     if not directory.exists():
         return {}
     runs = (json.loads(p.read_text(encoding="utf-8")) for p in sorted(directory.glob("*.json")))
-    return {run["advisory_id"]: run for run in runs if run.get("review_status") == "confirmed"}
+    return {run["advisory_id"]: run for run in runs if run.get("review_status") in REVIEWED}
 
 
 # --- prediction ------------------------------------------------------------------------------
