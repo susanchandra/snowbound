@@ -1,0 +1,151 @@
+{
+ "_status": "PROPOSED. Spellings seen in the advisories; node names (Sissu, Darcha, ...) are added automatically by the loader.",
+ "places": {
+  "Rohtang": "ROHTANG",
+  "Gramphoo": "GRAMPHU",
+  "Gramphu": "GRAMPHU",
+  "कोकसर": "KOKSAR",
+  "Koksar": "KOKSAR",
+  "सिस्सू": "SISSU",
+  "Sissu": "SISSU",
+  "ATR North Portal": "ATNP",
+  "ATR": "ATAL_TUNNEL",
+  "अटल टनल रोहतांग": "ATAL_TUNNEL",
+  "Shinkula": "SHINKULA",
+  "Lossar": "LOSAR",
+  "Batal": "BATAL",
+  "Gulaba": "GULABA",
+  "Gulaba Check Post": "GULABA",
+  "Marhi": "MARHI",
+  "Thirot": "THIROT",
+  "Rohtang Pass": "ROHTANG_PASS"
+ },
+ "roads": {
+  "NH-003": "NH3",
+  "NH-03": "NH3",
+  "NH-505": "NH505",
+  "Rohtang Road": "ROHTANG_ROAD",
+  "SKTT road": "SKTT",
+  "D-S": "DS"
+ },
+ "seen_in": {
+  "Rohtang": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-09_kullu_dm_order_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "Gramphoo": [
+   "2026-12-01_lsp_ddma_order_01"
+  ],
+  "Gramphu": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-01_lsp_ddma_order_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "कोकसर": [
+   "2026-12-09_lsp_ddma_advisory_01"
+  ],
+  "Koksar": [
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "सिस्सू": [
+   "2026-12-09_lsp_ddma_advisory_01"
+  ],
+  "Sissu": [
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01"
+  ],
+  "ATR North Portal": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01"
+  ],
+  "ATR": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-09_lsp_ddma_advisory_01"
+  ],
+  "अटल टनल रोहतांग": [
+   "2026-12-09_lsp_ddma_advisory_01"
+  ],
+  "Shinkula": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "Lossar": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-01_lsp_ddma_order_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "Batal": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "Gulaba": [
+   "2026-12-09_kullu_dm_order_01"
+  ],
+  "Gulaba Check Post": [
+   "2026-12-09_kullu_dm_order_01"
+  ],
+  "Marhi": [
+   "2026-12-09_kullu_dm_order_01"
+  ],
+  "Thirot": [
+   "2026-12-07_lsp_dc_roadstatus_01"
+  ],
+  "Rohtang Pass": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "NH-003": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "NH-03": [
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "NH-505": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-01_lsp_ddma_order_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "Rohtang Road": [
+   "2026-12-09_kullu_dm_order_01"
+  ],
+  "SKTT road": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ],
+  "D-S": [
+   "2026-12-01_lsp_dc_roadstatus_01",
+   "2026-12-07_lsp_dc_roadstatus_01",
+   "2026-12-08_lsp_dc_roadstatus_01",
+   "2026-12-16_lsp_dc_roadstatus_01"
+  ]
+ },
+ "unresolved": {
+  "Khadu Nallah / Kadhu Nullah / Kadu Nullah": "SKTT road place, not found in OSM; seen in 2026-12-01, 07, 08, 16 reports",
+  "Kurched / Kurched Bridge (KM 58)": "SKTT road place, not found; seen in 2026-12-01 report",
+  "Sansari, Killar, Tindi": "SKTT road endpoints/places named in the road heading; outside the drafted corridor",
+  "Kuthbihal": "named in CLAUDE.md draft; not found in OSM and not seen in any advisory"
+ }
+}

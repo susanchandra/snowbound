@@ -244,3 +244,22 @@ def test_unknown_road_is_unmapped(network, aliases):
 def test_resolution_is_deterministic(network, aliases):
     mention = m(kind="beyond", place="Bravo")
     assert resolve_mention(mention, network, aliases) == resolve_mention(mention, network, aliases)
+
+
+def test_proposed_network_and_aliases_load():
+    """The proposal must load with the real loaders (this checks structure only, not geography)."""
+    import json
+    from pathlib import Path
+    from src.resolve.aliases import build_alias_table
+    from src.resolve.network import network_from_dict
+    data = Path(__file__).parent.parent / "data"
+    net = network_from_dict(json.loads((data / "network.proposed.json").read_text(encoding="utf-8")))
+    aliases = build_alias_table(net, json.loads((data / "aliases.proposed.json").read_text(encoding="utf-8")))
+    proposal = json.loads((data / "network.proposed.json").read_text(encoding="utf-8"))
+    for item in proposal["nodes"] + proposal["edges"] + proposal["features"]:
+        assert item["source"] and item["confidence"] in ("high", "medium", "low"), item["id"]
+    seen_in = json.loads((data / "aliases.proposed.json").read_text(encoding="utf-8"))["seen_in"]
+    advisories = {p.stem for p in (data / "advisories").glob("[!_]*.json")}
+    for spelling, ids in seen_in.items():
+        assert ids and set(ids) <= advisories, spelling
+    assert aliases.place("Gramphoo") == "GRAMPHU"

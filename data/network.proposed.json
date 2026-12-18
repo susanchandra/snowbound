@@ -1,0 +1,516 @@
+{
+ "_status": "PROPOSED. Not used by code or tests until Susan confirms it (see data/NETWORK_REVIEW.md).",
+ "nodes": [
+  {
+   "id": "MANALI",
+   "name": "Manali",
+   "lat": 32.2455,
+   "lon": 77.1873,
+   "source": "OpenStreetMap node 245773022 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "PALCHAN",
+   "name": "Palchan",
+   "lat": 32.3095,
+   "lon": 77.1758,
+   "source": "OpenStreetMap node 342116314 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "SOLANG",
+   "name": "Solang Nallah",
+   "lat": 32.3161,
+   "lon": 77.1566,
+   "source": "OpenStreetMap node 402282690 (Nominatim search, 18 Dec 2026); OSM name 'Solang Valley'",
+   "confidence": "medium"
+  },
+  {
+   "id": "DHUNDI",
+   "name": "Dhundi",
+   "lat": 32.3555,
+   "lon": 77.1265,
+   "source": "OpenStreetMap node 567271012 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "ATSP",
+   "name": "Atal Tunnel South Portal",
+   "lat": 32.3632,
+   "lon": 77.1331,
+   "source": "south end of OSM way 406136392 'Atal Tunnel' (ref NH3, length 8800); OSM board node 527309925",
+   "confidence": "high"
+  },
+  {
+   "id": "ATNP",
+   "name": "Atal Tunnel North Portal",
+   "lat": 32.4401,
+   "lon": 77.1646,
+   "source": "north end of OSM way 406136392 'Atal Tunnel'; no named OSM node",
+   "confidence": "medium"
+  },
+  {
+   "id": "SISSU",
+   "name": "Sissu",
+   "lat": 32.4689,
+   "lon": 77.1323,
+   "source": "OpenStreetMap node 342116474 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "TANDI",
+   "name": "Tandi",
+   "lat": 32.5561,
+   "lon": 76.9747,
+   "source": "OpenStreetMap node 971653311 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "KEYLONG",
+   "name": "Keylong",
+   "lat": 32.5718,
+   "lon": 77.0281,
+   "source": "OpenStreetMap node 342115051 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "JISPA",
+   "name": "Jispa",
+   "lat": 32.6354,
+   "lon": 77.1768,
+   "source": "OpenStreetMap node 12942430430 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "DARCHA",
+   "name": "Darcha",
+   "lat": 32.6741,
+   "lon": 77.2159,
+   "source": "OpenStreetMap node 2467417373 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "ZINGZINGBAR",
+   "name": "Zingzingbar",
+   "lat": 32.7919,
+   "lon": 77.3184,
+   "source": "OpenStreetMap node 6322295267 (Nominatim search, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "BARALACHA",
+   "name": "Baralacha",
+   "lat": 32.7586,
+   "lon": 77.4202,
+   "source": "OpenStreetMap node 10756399056 (Nominatim search, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "SARCHU",
+   "name": "Sarchu",
+   "lat": 32.9068,
+   "lon": 77.5827,
+   "source": "OpenStreetMap node 342116389 (Nominatim search, 18 Dec 2026) (place/locality; a peak named Sarchu also exists)",
+   "confidence": "medium"
+  },
+  {
+   "id": "KOTHI",
+   "name": "Kothi",
+   "lat": 32.3144,
+   "lon": 77.1857,
+   "source": "OpenStreetMap node 7628627073 (Nominatim search, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "GULABA",
+   "name": "Gulaba",
+   "lat": 32.3223,
+   "lon": 77.201,
+   "source": "OpenStreetMap node 1697642371 (Nominatim search, 18 Dec 2026); Kullu order 2026-12-09 names 'Gulaba Check Post' on the Rohtang Road",
+   "confidence": "medium"
+  },
+  {
+   "id": "MARHI",
+   "name": "Marhi",
+   "lat": 32.3496,
+   "lon": 77.2177,
+   "source": "OSM way 234822853 (landuse, 'Marhi, Manali'); Kullu order 2026-12-09 places Marhi on the Rohtang Road",
+   "confidence": "medium"
+  },
+  {
+   "id": "ROHTANG",
+   "name": "Rohtang",
+   "lat": 32.371,
+   "lon": 77.2463,
+   "source": "OpenStreetMap node 1697618706 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "GRAMPHU",
+   "name": "Gramphu",
+   "lat": 32.3938,
+   "lon": 77.2594,
+   "source": "OpenStreetMap node 299659789 (Nominatim search, 18 Dec 2026) (spelled 'Gramphoo' in OSM)",
+   "confidence": "medium"
+  },
+  {
+   "id": "KOKSAR",
+   "name": "Koksar",
+   "lat": 32.4152,
+   "lon": 77.2339,
+   "source": "OpenStreetMap node 342116334 (Nominatim search, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "CHHATRU",
+   "name": "Chhatru",
+   "lat": 32.3195,
+   "lon": 77.3653,
+   "source": "OpenStreetMap node 4547791440 (Nominatim search, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "BATAL",
+   "name": "Batal",
+   "lat": 32.3586,
+   "lon": 77.6201,
+   "source": "OSM way 169467484 'Batal Bridge' (NH505)",
+   "confidence": "medium"
+  },
+  {
+   "id": "KUNZUM",
+   "name": "Kunzum",
+   "lat": 32.3946,
+   "lon": 77.6351,
+   "source": "OpenStreetMap node 287412459 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "LOSAR",
+   "name": "Losar",
+   "lat": 32.4382,
+   "lon": 77.7501,
+   "source": "OpenStreetMap node 287412212 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "KAZA",
+   "name": "Kaza",
+   "lat": 32.2244,
+   "lon": 78.0723,
+   "source": "OpenStreetMap node 245773092 (Nominatim search, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "SUMDO",
+   "name": "Sumdo",
+   "lat": 32.0525,
+   "lon": 78.6062,
+   "source": "OpenStreetMap node 299646431 (Nominatim search, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "SHINKULA",
+   "name": "Shinku La",
+   "lat": 32.9089,
+   "lon": 77.2,
+   "source": "OpenStreetMap node 927571350 (Nominatim search, 18 Dec 2026) (OSM name 'Shingo La'); road 'Darcha to Shinkula (D-S)' in district reports",
+   "confidence": "low"
+  },
+  {
+   "id": "THIROT",
+   "name": "Thirot",
+   "lat": 32.6608,
+   "lon": 76.7776,
+   "source": "OpenStreetMap node 10928951156 (Nominatim search, 18 Dec 2026); 'Tandi to Thirot' in 2026-12-07 report",
+   "confidence": "medium"
+  },
+  {
+   "id": "UDAIPUR",
+   "name": "Udaipur",
+   "lat": 32.7259,
+   "lon": 76.6652,
+   "source": "OpenStreetMap node 10224069653 (Nominatim search, 18 Dec 2026)",
+   "confidence": "medium"
+  }
+ ],
+ "edges": [
+  {
+   "id": "MANALI__PALCHAN",
+   "a": "MANALI",
+   "b": "PALCHAN",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.3 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "PALCHAN__SOLANG",
+   "a": "PALCHAN",
+   "b": "SOLANG",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.1 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "SOLANG__DHUNDI",
+   "a": "SOLANG",
+   "b": "DHUNDI",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.2 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "DHUNDI__ATSP",
+   "a": "DHUNDI",
+   "b": "ATSP",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.2 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "ATSP__ATNP",
+   "a": "ATSP",
+   "b": "ATNP",
+   "road": "NH3",
+   "source": "OSM way 406136392 'Atal Tunnel' (ref NH3)",
+   "confidence": "high"
+  },
+  {
+   "id": "ATNP__SISSU",
+   "a": "ATNP",
+   "b": "SISSU",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.0 km of both ends (Overpass, 18 Dec 2026); 'ATR North Portal to Sissu' in 2026-12-07/08 reports",
+   "confidence": "high"
+  },
+  {
+   "id": "SISSU__TANDI",
+   "a": "SISSU",
+   "b": "TANDI",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.7 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "TANDI__KEYLONG",
+   "a": "TANDI",
+   "b": "KEYLONG",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.7 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "KEYLONG__JISPA",
+   "a": "KEYLONG",
+   "b": "JISPA",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.2 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "JISPA__DARCHA",
+   "a": "JISPA",
+   "b": "DARCHA",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.7 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "DARCHA__ZINGZINGBAR",
+   "a": "DARCHA",
+   "b": "ZINGZINGBAR",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.7 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "ZINGZINGBAR__BARALACHA",
+   "a": "ZINGZINGBAR",
+   "b": "BARALACHA",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.0 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "BARALACHA__SARCHU",
+   "a": "BARALACHA",
+   "b": "SARCHU",
+   "road": "NH3",
+   "source": "OSM ways ref 'NH3' within 0.0 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "PALCHAN__KOTHI",
+   "a": "PALCHAN",
+   "b": "KOTHI",
+   "road": "ROHTANG_ROAD",
+   "source": "coordinates (Kothi 1 km from NH3 east of Palchan); junction point not verified",
+   "confidence": "low"
+  },
+  {
+   "id": "KOTHI__GULABA",
+   "a": "KOTHI",
+   "b": "GULABA",
+   "road": "ROHTANG_ROAD",
+   "source": "coordinates; not tagged NH3 in OSM",
+   "confidence": "medium"
+  },
+  {
+   "id": "GULABA__MARHI",
+   "a": "GULABA",
+   "b": "MARHI",
+   "road": "ROHTANG_ROAD",
+   "source": "Kullu order 2026-12-09 (barrier moved from Marhi to Gulaba on the Rohtang Road); order from coordinates",
+   "confidence": "medium"
+  },
+  {
+   "id": "MARHI__ROHTANG",
+   "a": "MARHI",
+   "b": "ROHTANG",
+   "road": "ROHTANG_ROAD",
+   "source": "coordinates; official reports head this road 'Rohtang Pass to Sarchu (NH-003)'",
+   "confidence": "medium"
+  },
+  {
+   "id": "ROHTANG__GRAMPHU",
+   "a": "ROHTANG",
+   "b": "GRAMPHU",
+   "road": "ROHTANG_ROAD",
+   "source": "'Rohtang to Gramphu' in 2026-12-07/08/16 reports; OSM ROHTANG is 2.5 km from NH505",
+   "confidence": "medium"
+  },
+  {
+   "id": "GRAMPHU__KOKSAR",
+   "a": "GRAMPHU",
+   "b": "KOKSAR",
+   "road": "NH505",
+   "source": "OSM tags this NH505 (both 0.0 km); official reports list 'Koksar to Darcha' under NH-003 — road id to confirm",
+   "confidence": "low"
+  },
+  {
+   "id": "KOKSAR__ATNP",
+   "a": "KOKSAR",
+   "b": "ATNP",
+   "road": "NH505",
+   "source": "OSM NH505 passes both; ATNP lies between Koksar and Sissu by coordinates; Kuthbihal not found in OSM",
+   "confidence": "low"
+  },
+  {
+   "id": "GRAMPHU__CHHATRU",
+   "a": "GRAMPHU",
+   "b": "CHHATRU",
+   "road": "NH505",
+   "source": "OSM ways ref 'NH505' within 0.0 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "CHHATRU__BATAL",
+   "a": "CHHATRU",
+   "b": "BATAL",
+   "road": "NH505",
+   "source": "OSM ways ref 'NH505' within 0.0 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "BATAL__KUNZUM",
+   "a": "BATAL",
+   "b": "KUNZUM",
+   "road": "NH505",
+   "source": "OSM ways ref 'NH505' within 0.0 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "KUNZUM__LOSAR",
+   "a": "KUNZUM",
+   "b": "LOSAR",
+   "road": "NH505",
+   "source": "OSM ways ref 'NH505' within 0.0 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "high"
+  },
+  {
+   "id": "LOSAR__KAZA",
+   "a": "LOSAR",
+   "b": "KAZA",
+   "road": "NH505",
+   "source": "OSM ways ref 'NH505' within 0.2 km of both ends (Overpass, 18 Dec 2026)",
+   "confidence": "medium"
+  },
+  {
+   "id": "KAZA__SUMDO",
+   "a": "KAZA",
+   "b": "SUMDO",
+   "road": "NH505",
+   "source": "OSM ways ref 'NH505' within 0.1 km of both ends (Overpass, 18 Dec 2026); intermediate places omitted",
+   "confidence": "medium"
+  },
+  {
+   "id": "DARCHA__SHINKULA",
+   "a": "DARCHA",
+   "b": "SHINKULA",
+   "road": "DS",
+   "source": "'Darcha to Shinkula (D-S)' in district reports; pass coordinates only",
+   "confidence": "low"
+  },
+  {
+   "id": "TANDI__THIROT",
+   "a": "TANDI",
+   "b": "THIROT",
+   "road": "SKTT",
+   "source": "'SKTT road Tandi to Thirot' in 2026-12-07 report; coordinates",
+   "confidence": "medium"
+  },
+  {
+   "id": "THIROT__UDAIPUR",
+   "a": "THIROT",
+   "b": "UDAIPUR",
+   "road": "SKTT",
+   "source": "coordinates only; SKTT = Sansari-Killar-Tindi-Tandi road",
+   "confidence": "low"
+  }
+ ],
+ "features": [
+  {
+   "id": "ATAL_TUNNEL",
+   "name": "Atal Tunnel",
+   "edges": [
+    "ATSP__ATNP"
+   ],
+   "source": "OSM way 406136392",
+   "confidence": "high"
+  },
+  {
+   "id": "ROHTANG_PASS",
+   "name": "Rohtang Pass",
+   "node": "ROHTANG",
+   "edges": [
+    "MARHI__ROHTANG",
+    "ROHTANG__GRAMPHU"
+   ],
+   "source": "OSM node 1697618706",
+   "confidence": "medium"
+  },
+  {
+   "id": "KUNZUM_PASS",
+   "name": "Kunzum Pass",
+   "node": "KUNZUM",
+   "edges": [
+    "BATAL__KUNZUM",
+    "KUNZUM__LOSAR"
+   ],
+   "source": "OSM node 287412459",
+   "confidence": "medium"
+  },
+  {
+   "id": "BARALACHA_PASS",
+   "name": "Baralacha La",
+   "node": "BARALACHA",
+   "edges": [
+    "ZINGZINGBAR__BARALACHA",
+    "BARALACHA__SARCHU"
+   ],
+   "source": "OSM node 10756399056",
+   "confidence": "medium"
+  }
+ ],
+ "origin": "MANALI"
+}

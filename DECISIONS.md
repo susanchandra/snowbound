@@ -69,3 +69,13 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
 - **Advisory ids and published_at follow the document's own date, not the listing date** (4 Dec listing,
   document dated 05-12-2026). Date-only documents get 00:00 IST and a "confirm" note.
 - **A no-claim advisory (5 Dec, Hindi) is kept on purpose** as a check that the model invents nothing.
+- **Network proposal from OpenStreetMap (Nominatim + Overpass) and the official reports.** Each node/edge
+  has a source and confidence. ATNP is the north end of the OSM 'Atal Tunnel' way (no named node).
+  Pass nodes are named plainly (Rohtang, Kunzum, Baralacha) so "Rohtang Pass" resolves to the feature;
+  otherwise node and feature names collide in the alias table. Not used by code until confirmed.
+- **Alias `seen_in` lists are computed from the advisory texts**, not typed by hand (a test checks every
+  cited advisory exists). Unlocated names (Khadu/Kadhu Nallah, Kurched, Kuthbihal) are listed as
+  `unresolved`, not guessed.
+- **Open question for Susan: should "beyond X" stop at the end of the road the advisory names?** With
+  the proposal, "beyond Gulaba" (Rohtang Road) also covers NH-505 to Sumdo. Conservative today, but it
+  will cost precision in the eval. Not changed without an answer.
