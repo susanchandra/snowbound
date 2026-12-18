@@ -37,8 +37,14 @@ with chains only". Nova Lite found both.
 
 | Attempt | Model (size) | Setting | Time | Outcome |
 |---|---|---|---|---|
-| 0 (setup check) | qwen3:4b (2.5 GB, fits in VRAM) | thinking off | under a minute | Valid JSON, but **0 mentions**: missed both |
+| 0 (setup check) | qwen3:4b (2.5 GB, fits in VRAM) | thinking off | not recorded | Valid JSON, but **0 mentions**: missed both |
 | 1 | qwen3:4b | thinking on, 4,000 output tokens | 592 s | **Empty answer**: the structured-output parse failed on an empty string. Most likely the thinking used up the output budget before any JSON was written. |
-| 2 | __ATTEMPT2__ | | | |
+| 2 | qwen2.5:7b (4.7 GB, partly on GPU, partly in RAM) | default (no thinking mode) | 35 s | Found **both** mentions with the right kind, status and exact evidence sentence, but left every place field empty (also restriction and duration). The code checks **rejected both** (`shape`: "beyond needs place", "span needs both from and to"). Nothing accepted. |
 
-__LOCAL_VERDICT__
+**Verdict: local models tested: qwen3:4b, qwen2.5:7b. Neither is usable as-is: 0 accepted mentions
+on the synthetic test.** The second attempt is close (right sentences, wrong fields), and the evidence
+and shape checks did their job: they refused incomplete claims rather than letting them through.
+That was the two-attempt limit, so no extraction was run on real advisories. None are confirmed
+yet in any case. No calibration change was made: both rejections were correct, not false rejections.
+Raw responses are cached in `out/` (not committed). The tier stays in the code and tests
+(`ollama:` model IDs) for a bigger machine or a later model.

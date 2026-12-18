@@ -145,3 +145,9 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
   portable Ollama v0.40.24 on D:; Strands `OllamaModel.structured_output` (Agent.structured_output is
   deprecated); local answers go through the identical validation; tests use a fake Strands. Extraction
   waits for Susan's "go B" (decision Sat 19 Dec, 10:00 IST).
+- **18 Dec, 22:26, tier 2 outcome**: per the "finish tonight" plan (max 2 attempts), attempt 1 qwen3:4b
+  with thinking on gave an empty answer (592 s); attempt 2 qwen2.5:7b (4.7 GB) returned both sentences but
+  empty place fields, so the shape check rejected both. Stopped there; no extraction on real advisories,
+  no calibration change (correct rejections). Recorded in eval/RESULTS.md.
+- **18 Dec, slider fix**: the live guest slider started at the smoke test's time, because time_range read
+  all events. It now reads live events only (regression test). Smoke events stay a separate set.
