@@ -151,3 +151,8 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
   no calibration change (correct rejections). Recorded in eval/RESULTS.md.
 - **18 Dec, slider fix**: the live guest slider started at the smoke test's time, because time_range read
   all events. It now reads live events only (regression test). Smoke events stay a separate set.
+- **18 Dec, 22:39, tier 2 attempt 3 (Susan's final approval)**: local-only prompt (Claude prompt + one
+  synthetic worked example, places not from the test) and local-only schema (place fields required per
+  kind) in src/extract/local_contract.py; converted back to the normal contract before validation.
+  Claude/Nova prompt, schema and cache keys unchanged (test). qwen2.5:7b: 2/2 synthetic claims accepted.
+  Real advisories wait for Susan's confirmation; then cached extraction, calibration, eval.

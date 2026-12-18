@@ -40,11 +40,22 @@ with chains only". Nova Lite found both.
 | 0 (setup check) | qwen3:4b (2.5 GB, fits in VRAM) | thinking off | not recorded | Valid JSON, but **0 mentions**: missed both |
 | 1 | qwen3:4b | thinking on, 4,000 output tokens | 592 s | **Empty answer**: the structured-output parse failed on an empty string. Most likely the thinking used up the output budget before any JSON was written. |
 | 2 | qwen2.5:7b (4.7 GB, partly on GPU, partly in RAM) | default (no thinking mode) | 35 s | Found **both** mentions with the right kind, status and exact evidence sentence, but left every place field empty (also restriction and duration). The code checks **rejected both** (`shape`: "beyond needs place", "span needs both from and to"). Nothing accepted. |
+| 3 (final, approved by Susan) | qwen2.5:7b | Local-only prompt: the Claude prompt plus one worked example with synthetic places (Delta/Echo/Foxtrot/Golf, not the test's). Local-only schema: `from`/`to` required for span, `place` for point/beyond/upto (`src/extract/local_contract.py`). The Claude/Nova prompt and schema are unchanged. | 65 s | **Both mentions accepted, 0 rejected.** beyond Alpha, closed, duration "until further orders"; span Bravo → Charlie, open + `4x4_chains` (the resolver turns this into RESTRICTED). Same as Nova Lite's answer. |
 
-**Verdict: local models tested: qwen3:4b, qwen2.5:7b. Neither is usable as-is: 0 accepted mentions
-on the synthetic test.** The second attempt is close (right sentences, wrong fields), and the evidence
-and shape checks did their job: they refused incomplete claims rather than letting them through.
-That was the two-attempt limit, so no extraction was run on real advisories. None are confirmed
-yet in any case. No calibration change was made: both rejections were correct, not false rejections.
-Raw responses are cached in `out/` (not committed). The tier stays in the code and tests
-(`ollama:` model IDs) for a bigger machine or a later model.
+**Verdict (18 Dec, 22:39):** local models tested: qwen3:4b (unusable), qwen2.5:7b (unusable as-is;
+**passes the synthetic check with the local worked example and stricter schema**).
+
+Read this carefully: it is **one synthetic advisory with two sentences**, and the worked example has a
+similar shape (a "beyond" with a duration, a "span" with a vehicle restriction). It shows the local
+path can produce checkable claims. It is **not** an accuracy number. Real numbers need the 13 real
+advisories (English and Hindi) against Susan's blind labels.
+
+Next, per Susan's rule: no real advisory is extracted until Susan has confirmed it. Then:
+```powershell
+.\scripts\ollama_serve.ps1          # in its own window
+$env:SNOWBOUND_MODEL_ID="ollama:qwen2.5:7b"
+.venv\Scripts\python -m src.extract.extract      # cached; CONFIRMED advisories only (default)
+.venv\Scripts\python -m eval.run_eval            # once eval/labels.jsonl has blind labels
+```
+Then calibration (per-rule rejection rates; fix only false rejections, with tests) and the real
+numbers go here. Raw responses are cached in `out/` (not committed).

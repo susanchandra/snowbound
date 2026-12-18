@@ -13,9 +13,9 @@ Live guest URL: https://wafhefxnlxynjjzqyjdjpodcga0kwlyv.lambda-url.ap-south-1.o
 - **Tier 1, manual entry: works, live.** Operator page section 1b. Same evidence checks as model
   claims; events carry method `manual`; history shows it. Live smoke covers it end to end with a
   synthetic `smoke_` advisory (separate test set, `?test=1`, retracted after).
-- **Tier 2, local model (Strands + Ollama): built, not usable.** qwen3:4b: 0 mentions (thinking off),
-  empty answer after 592 s (thinking on). qwen2.5:7b: right sentences, place fields empty, all
-  rejected by the shape check (35 s). Two-attempt limit reached; recorded in eval/RESULTS.md.
+- **Tier 2, local model (Strands + Ollama): passes the synthetic check** (attempt 3, final):
+  qwen2.5:7b + local-only worked example + stricter schema, 2 of 2 claims accepted in 65 s. Not yet
+  run on real advisories: it waits until Susan confirms them (eval/RESULTS.md has the commands).
 - **Tier 3, Bedrock: blocked.** New-account quotas 0 (docs/BEDROCK_STATUS.md); support case open.
 
 ## Done tonight
@@ -42,5 +42,5 @@ Live guest URL: https://wafhefxnlxynjjzqyjdjpodcga0kwlyv.lambda-url.ap-south-1.o
    Never click Upgrade plan.
 
 ## Numbers
-Tests 354. Bedrock: 1 successful call (Nova Lite, 1,426 in / 136 out tokens, well under $0.001).
+Tests 357. Bedrock: 1 successful call (Nova Lite, 1,426 in / 136 out tokens, well under $0.001).
 Local model calls: $0. AWS spend: $0 billed (Free plan, credits untouched by any measurable charge).

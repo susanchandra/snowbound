@@ -119,8 +119,12 @@ def advisory_message(advisory: Advisory) -> str:
 
 def request_key(model: str, advisory: Advisory) -> str:
     """Hash of everything that determines the model's input; the cache key."""
-    payload = json.dumps([model, SYSTEM_PROMPT, advisory_message(advisory),
-                          ExtractionResult.model_json_schema()], ensure_ascii=False, sort_keys=True)
+    if model.startswith(LOCAL_PREFIX):  # local models get their own prompt and schema (local_contract.py)
+        from src.extract.local_contract import LOCAL_SYSTEM_PROMPT, LocalExtraction
+        prompt, schema = LOCAL_SYSTEM_PROMPT, LocalExtraction.model_json_schema()
+    else:
+        prompt, schema = SYSTEM_PROMPT, ExtractionResult.model_json_schema()
+    payload = json.dumps([model, prompt, advisory_message(advisory), schema], ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -204,8 +208,9 @@ LOCAL_PREFIX = "ollama:"  # contingency B: e.g. "ollama:qwen3:4b" (docs/CONTINGE
 def call_local(advisory: Advisory, model: str, region: str) -> ModelCall:
     """A local open-source model through Strands Agents + Ollama (contingency B, only on Susan's "go B").
 
-    Same system prompt and the same JSON schema as Claude, sent as Ollama's `format`, so decoding is
-    constrained to the schema. The answer is re-serialised to JSON and then parsed and validated exactly
+    The Claude prompt plus one synthetic worked example, and a stricter schema (place fields required
+    per kind), both in local_contract.py and used only here; the schema is sent as Ollama's `format`, so
+    decoding is constrained to it. The answer is converted back to the normal contract. The answer is re-serialised to JSON and then parsed and validated exactly
     like every other model's (evidence check, whole sentence, places, multi_claim). Local calls cost
     nothing, so usage is logged as 0 tokens.
     """
@@ -222,13 +227,15 @@ def call_local(advisory: Advisory, model: str, region: str) -> ModelCall:
                         additional_args={"think": os.environ.get("SNOWBOUND_LOCAL_THINK", "0") == "1"})
     prompt = [{"role": "user", "content": [{"text": advisory_message(advisory)}]}]
 
+    from src.extract.local_contract import LOCAL_SYSTEM_PROMPT, LocalExtraction, to_contract
+
     async def run() -> ExtractionResult:
         result = None
-        async for event in local.structured_output(ExtractionResult, prompt, system_prompt=SYSTEM_PROMPT):
+        async for event in local.structured_output(LocalExtraction, prompt, system_prompt=LOCAL_SYSTEM_PROMPT):
             result = event.get("output", result)
         if result is None:
             raise ExtractionError(f"local model '{model}' returned no output")
-        return result
+        return to_contract(result)
 
     try:
         result = asyncio.run(run())

@@ -44,7 +44,7 @@ the exact source sentence, and the page shows how old each status is.
 | Tier | How | Status (18 Dec) |
 |---|---|---|
 | 1. Manual entry | The operator picks the stretches and status and pastes the exact sentence | **Works, live.** Covered by the deployed smoke test |
-| 2. Local model | Strands Agents + Ollama on the operator's laptop (`ollama:` model IDs) | **Built, not usable yet.** qwen3:4b found nothing. qwen2.5:7b found the right sentences but left the place fields empty, so the checks rejected every claim (eval/RESULTS.md) |
+| 2. Local model | Strands Agents + Ollama on the operator's laptop (`ollama:` model IDs) | **Works on the synthetic check; not yet evaluated on real advisories.** qwen2.5:7b with a local-only worked example and a stricter schema: 2 of 2 synthetic claims accepted (qwen3:4b and the first qwen2.5:7b run produced none). Waits for confirmed advisories (eval/RESULTS.md) |
 | 3. Bedrock | Claude Haiku 5.5, with Amazon Nova Lite as fallback | **Blocked**: new-account Bedrock quotas are 0 ([docs/BEDROCK_STATUS.md](docs/BEDROCK_STATUS.md)). Support case open |
 
 Whatever the tier, a claim is published only if its evidence passes the same code checks: a whole
@@ -222,5 +222,5 @@ Built for one corridor, one operator, tens of advisories and a few hundred event
   a Bedrock vision model does the second transcription. Both are blocked for now by the new-account quota.
   Nova Lite answered one synthetic test call before the block.
 - **Local open-source models through Strands Agents + Ollama** (tier 2): qwen3:4b and qwen2.5:7b were
-  tested on a synthetic advisory. Neither produced an accepted claim (eval/RESULTS.md).
+  tested on a synthetic advisory. qwen2.5:7b with a local-only worked example passes it (eval/RESULTS.md).
 - None of these models decides a status; deterministic, tested code does.

@@ -9,6 +9,8 @@ import pytest
 
 from src.extract import extract
 from src.extract.parse import ExtractionError
+from src.extract.local_contract import LOCAL_EXAMPLE, LOCAL_SYSTEM_PROMPT, LocalExtraction
+from src.extract.prompt import SYSTEM_PROMPT
 from src.extract.schema import ExtractionResult
 
 FIX = Path(__file__).parent / "fixtures"
@@ -39,16 +41,22 @@ def fake_strands(monkeypatch, behaviour):
     return seen
 
 
-def synthetic_result() -> ExtractionResult:
+def synthetic_result() -> LocalExtraction:
+    """The shared synthetic response in the local shape: a kind's unused place fields are absent, not null."""
     raw = json.loads((FIX / "response_synthetic.json").read_text(encoding="utf-8"))
-    return ExtractionResult.model_validate(raw if isinstance(raw, dict) else {"mentions": raw})
+    mentions = raw["mentions"] if isinstance(raw, dict) else raw
+    unused = {"span": ("place",), "point": ("from", "to"), "beyond": ("from", "to"), "upto": ("from", "to"),
+              "road": ("from", "to", "place")}
+    return LocalExtraction.model_validate({"mentions": [
+        {k: v for k, v in m.items() if not (k in unused[m["kind"]] and v is None)} for m in mentions]})
 
 
-def test_local_model_routes_through_strands_with_the_same_prompt_and_schema(monkeypatch):
+def test_local_model_routes_through_strands_with_the_local_prompt_and_schema(monkeypatch):
     seen = fake_strands(monkeypatch, lambda m: synthetic_result())
     call = extract.call_one(advisory(), MODEL, "ap-south-1")
-    assert seen["model_id"] == "qwen3:4b" and seen["output_model"] is extract.ExtractionResult
-    assert seen["system_prompt"] == extract.SYSTEM_PROMPT and seen["additional_args"] == {"think": False}
+    assert seen["model_id"] == "qwen3:4b" and seen["output_model"] is LocalExtraction
+    # The Claude prompt, unchanged, plus the worked example: nothing else differs.
+    assert seen["system_prompt"] == SYSTEM_PROMPT + LOCAL_EXAMPLE and seen["additional_args"] == {"think": False}
     assert seen["prompt"][0]["content"][0]["text"] == extract.advisory_message(advisory())
     assert call.model == MODEL and call.usage == {"input_tokens": 0, "output_tokens": 0}
     assert '"from"' in call.raw_text and '"from_"' not in call.raw_text  # contract field names, not Python ones
@@ -101,3 +109,38 @@ def test_without_strands_installed_it_is_a_model_access_error(monkeypatch):
     monkeypatch.setitem(sys.modules, "strands.models.ollama", None)
     with pytest.raises(extract.ModelAccessError, match="not available here"):
         extract.call_one(advisory(), MODEL, "r")
+
+
+# --- local-only contract (attempt 3) ----------------------------------------------------------------
+
+def test_local_schema_requires_place_fields_per_kind():
+    ok = {"status": "closed", "evidence": "x"}
+    for bad in ({"kind": "span", "from": "A"}, {"kind": "span", "to": "B"}, {"kind": "beyond"},
+                {"kind": "point", "from": "A", "to": "B"}, {"kind": "upto", "place": None}):
+        with pytest.raises(Exception):
+            LocalExtraction.model_validate({"mentions": [{**ok, **bad}]})
+    good = LocalExtraction.model_validate({"mentions": [{**ok, "kind": "span", "from": "A", "to": "B"},
+                                                        {**ok, "kind": "beyond", "place": "C"}, {**ok, "kind": "road"}]})
+    schema = LocalExtraction.model_json_schema()
+    assert any(set(d.get("required", [])) >= {"from", "to"} for d in schema["$defs"].values())  # by alias, for Ollama
+    from src.extract.local_contract import to_contract
+    out = to_contract(good)
+    assert isinstance(out, ExtractionResult) and out.mentions[0].from_ == "A" and out.mentions[1].place == "C"
+
+
+def test_local_example_does_not_contain_the_test_answers():
+    """The worked example must not leak the synthetic test advisory's places or sentences."""
+    text = advisory().raw_text
+    for name in ("Alpha", "Bravo", "Charlie"):
+        assert name in text and name not in LOCAL_EXAMPLE
+    assert not any(line.strip() and line.strip() in LOCAL_EXAMPLE for line in text.splitlines())
+
+
+def test_bedrock_prompt_and_cache_keys_are_unchanged():
+    """The local contract must not touch the Claude/Nova path: same prompt object, same cache key recipe."""
+    import hashlib
+    a = advisory()
+    payload = json.dumps(["apac.amazon.nova-lite-v1:0", SYSTEM_PROMPT, extract.advisory_message(a),
+                          ExtractionResult.model_json_schema()], ensure_ascii=False, sort_keys=True)
+    assert extract.request_key("apac.amazon.nova-lite-v1:0", a) == hashlib.sha256(payload.encode()).hexdigest()
+    assert LOCAL_EXAMPLE not in SYSTEM_PROMPT and LOCAL_SYSTEM_PROMPT.startswith(SYSTEM_PROMPT)
