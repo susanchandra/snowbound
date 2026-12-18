@@ -1,8 +1,8 @@
 # Submission text (WeMakeDevs × AWS Winter Hacks)
 
 Copy each field into the form. Deadline: Sun 20 Dec, 23:59 IST (internal 22:00).
-Only one field is still open: **Video**. If eval numbers land in `eval/RESULTS.md` before you submit,
-swap the "Evaluation" paragraph for those numbers. Never use a number that isn't in that file.
+Only one field is still open: **Video**. The Evaluation numbers come from `eval/RESULTS.md`: AI-drafted
+reference labels, said so in the text. Don't call them human labels.
 
 ## Project title
 Snowbound
@@ -41,17 +41,20 @@ they already receive into a status for each road stretch, which guests open on a
   one-command deploy and teardown, region ap-south-1 (Mumbai).
 
 ## Evaluation
-13 real official advisories from Lahaul & Spiti and Kullu (two in Hindi), each with its source PDF.
-The gold labels are blind human labels, made without seeing any model output. A test suite of 350+
-pytest tests covers evidence checking, place resolution, the fold, staleness and time handling.
-Model evaluation is pending Bedrock quota approval; the local-model results are in eval/RESULTS.md.
+13 real official advisories from Lahaul & Spiti and Kullu (two in Hindi), each with its source PDF,
+confirmed by a human. A local model (qwen2.5:7b via Strands Agents + Ollama) read all 13. Against
+reference labels **drafted by Claude from the text alone, before any model run (not human labels)**:
+status precision 59.4 %, recall 65.6 %; restriction precision 88.0 %, recall 78.6 %; "X to Y" spans 96 %
+precise. The evidence checks rejected 6 of 56 mentions, and none of the mentions claimed text that isn't
+in the advisory. Weak spots: whole-road mentions and Hindi. 359 pytest tests cover evidence checking,
+place resolution, the fold, staleness and time handling. Bedrock model evaluation is pending quota approval.
 
 ## AI tools used
 - Claude Code (Claude Opus 5.5) wrote most of the code, tests and docs under my direction and review.
   It also searched official sites for advisories, transcribed the PDFs, proposed the road network
   with cited sources, and wrote a second set of labels used only to measure agreement.
-- Claude Haiku 5.5 / Amazon Nova on Bedrock and local open models (qwen) through Strands Agents +
-  Ollama are the runtime extraction models. They only read. Tested code decides every status.
+- qwen2.5:7b through Strands Agents + Ollama (used for the results) and Claude Haiku 5.5 / Amazon Nova
+  on Bedrock (built, quota-blocked) are the runtime extraction models. They only read. Tested code decides every status.
 
 ## Links
 - **Repo:** https://github.com/susanchandra/snowbound

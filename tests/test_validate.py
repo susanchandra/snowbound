@@ -126,6 +126,23 @@ def test_accepts_line_without_punctuation_and_bullet_line():
     assert accepted_mentions(SOURCE_EN, [m]) == [m]
 
 
+def test_accepts_a_quoted_line_without_its_quote_marks():
+    """Calibration 18 Dec (qwen2.5:7b on a Kullu order): the order's line is the whole sentence in quotes.
+    Leaving out only the quote marks drops nothing, so it is not a fragment. Curly quotes normalise to "."""
+    for q1, q2 in (('"', '"'), ("\u201c", "\u201d"), ("'", "'")):
+        source = f"SYNTHETIC ORDER.\ndo hereby order:\n{q1}No vehicles shall move beyond Alpha till 10/04/2024.{q2}\nIssued."
+        m = mention(kind="beyond", place="Alpha", evidence="No vehicles shall move beyond Alpha till 10/04/2024.")
+        assert accepted_mentions(source, [m]) == [m]
+
+
+def test_a_quote_mid_sentence_is_still_not_a_start():
+    source = 'SYNTHETIC ORDER.\nIt is ordered that "no vehicles shall move beyond Alpha" today.'
+    m = mention(kind="beyond", place="Alpha", evidence='no vehicles shall move beyond Alpha" today.')
+    assert reasons(source, [m]) == ["partial_sentence"]
+    m2 = mention(kind="beyond", place="Alpha", evidence="no vehicles shall move beyond Alpha")
+    assert reasons(source, [m2]) == ["partial_sentence"]
+
+
 def test_rejects_fragment_after_inline_hyphen():
     m = mention(kind="point", place="Echo", status="open", evidence="Echo open for all vehicles.")
     assert reasons(SOURCE_EN, [m]) == ["partial_sentence"]

@@ -44,7 +44,7 @@ the exact source sentence, and the page shows how old each status is.
 | Tier | How | Status (18 Dec) |
 |---|---|---|
 | 1. Manual entry | The operator picks the stretches and status and pastes the exact sentence | **Works, live.** Covered by the deployed smoke test |
-| 2. Local model | Strands Agents + Ollama on the operator's laptop (`ollama:` model IDs) | **Works on the synthetic check; not yet evaluated on real advisories.** qwen2.5:7b with a local-only worked example and a stricter schema: 2 of 2 synthetic claims accepted (qwen3:4b and the first qwen2.5:7b run produced none). Waits for confirmed advisories (eval/RESULTS.md) |
+| 2. Local model | Strands Agents + Ollama on the operator's laptop (`ollama:` model IDs) | **Works, on the laptop.** qwen2.5:7b with a local-only worked example: run on all 13 confirmed advisories, status P 59.4 % / R 65.6 % against AI-drafted labels; weak on Hindi (eval/RESULTS.md) |
 | 3. Bedrock | Claude Haiku 5.5, with Amazon Nova Lite as fallback | **Blocked**: new-account Bedrock quotas are 0 ([docs/BEDROCK_STATUS.md](docs/BEDROCK_STATUS.md)). Support case open |
 
 Whatever the tier, a claim is published only if its evidence passes the same code checks: a whole
@@ -79,29 +79,26 @@ working.
 
 ## Evaluation
 
-The gold labels (`eval/labels.jsonl`) are **blind human labels**: Susan labelled each advisory from its
-text and page image in `scripts/label_page.py`, which by default shows no model output and no drafts.
-Rows saved with drafts visible are marked `blind: false`, and the eval skips them. _(Labelling in progress.)_
+**Stated plainly:** the reference labels are **AI-drafted, not human**. Claude labelled all 13
+advisories from the text alone (`eval/labels.draft.jsonl`, committed before any model run and not changed
+since). Susan's blind human labels (`scripts/label_page.py`) were not saved in time, so there is no
+human–AI agreement (kappa) yet. The numbers below are agreement between two AIs, not accuracy against a human.
 
-**Current status, stated plainly:** model evaluation is pending Bedrock quota approval. The local-model
-attempts are recorded in [eval/RESULTS.md](eval/RESULTS.md). Human–AI label agreement is reported
-there once the blind labels are saved.
+Model: **qwen2.5:7b** on the laptop through Strands Agents + Ollama (tier 2). Bedrock is quota-blocked.
 
-Separately, Claude labelled the same advisories from the text alone (`eval/labels.draft.jsonl`, written
-before any model run). Those drafts are not used for scoring. [eval/RESULTS.md](eval/RESULTS.md) reports
-how far they agree with Susan's labels (per-field agreement and Cohen's kappa for status), as a check
-on how clear the labelling task is.
-
-| Metric | Value |
+| Metric (13 official advisories, AI-drafted reference labels) | Value |
 |---|---|
-| Advisories (blind-labelled / total) | _pending labels_ / 13 |
-| Annotator agreement, status (Cohen's kappa) | _pending_ |
-| Edge-level status precision / recall | _pending_ |
-| Restriction precision / recall | _pending_ |
-| Evidence rejection rate | _pending_ |
-| UNMAPPED / inferred / open-ended / multi_claim rates | _pending_ |
+| Edge-level status precision / recall | 59.4 % / 65.6 % |
+| Restriction precision / recall | 88.0 % / 78.6 % |
+| Status precision for "X to Y" spans | 96.0 % (48 of 50) |
+| Mentions rejected by the evidence checks | 6 of 56 (10.7 %); none claimed text not in the advisory |
+| UNMAPPED / open-ended / inferred / multi_claim | 20.0 % / 14.0 % / 4.3 % / 0.0 % |
+| Hindi | 0 of 3 expected stretches found |
+| Human–AI label agreement (Cohen's kappa) | not available (no human labels saved) |
 
-Full report: [eval/RESULTS.md](eval/RESULTS.md) (written after the live run).
+Weak spots: whole-road mentions (16 % precise, because they spread to every stretch of the road) and
+Hindi. Calibration found one false rejection (a quoted line), now fixed with tests. Full report and
+misses: [eval/RESULTS.md](eval/RESULTS.md).
 
 ## Data
 
@@ -222,5 +219,7 @@ Built for one corridor, one operator, tens of advisories and a few hundred event
   a Bedrock vision model does the second transcription. Both are blocked for now by the new-account quota.
   Nova Lite answered one synthetic test call before the block.
 - **Local open-source models through Strands Agents + Ollama** (tier 2): qwen3:4b and qwen2.5:7b were
-  tested on a synthetic advisory. qwen2.5:7b with a local-only worked example passes it (eval/RESULTS.md).
+  tested; qwen2.5:7b with a local-only worked example read all 13 advisories for the results (eval/RESULTS.md).
+- **Claude (this session) also drafted the reference labels** used for scoring, from the advisory text
+  alone, before any model run. They are not human labels, and the README and RESULTS say so.
 - None of these models decides a status; deterministic, tested code does.

@@ -156,3 +156,9 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
   kind) in src/extract/local_contract.py; converted back to the normal contract before validation.
   Claude/Nova prompt, schema and cache keys unchanged (test). qwen2.5:7b: 2/2 synthetic claims accepted.
   Real advisories wait for Susan's confirmation; then cached extraction, calibration, eval.
+- **18 Dec, 23:30, eval reference = AI-drafted labels (Susan: "u do urself ... i dont have time")**:
+  Susan's 4 blind labels never reached disk (labels.jsonl empty, label server held 0). Scored qwen2.5:7b
+  on all 13 confirmed advisories against eval/labels.draft.jsonl (Claude, from text only, committed
+  14:05, before any model run, unchanged since). Every place the numbers appear says they are
+  AI-drafted, not human; no kappa claimed. Calibration: 1 false partial_sentence (quoted line) fixed
+  with tests; 5 other rejections judged correct.

@@ -13,9 +13,9 @@ Live guest URL: https://wafhefxnlxynjjzqyjdjpodcga0kwlyv.lambda-url.ap-south-1.o
 - **Tier 1, manual entry: works, live.** Operator page section 1b. Same evidence checks as model
   claims; events carry method `manual`; history shows it. Live smoke covers it end to end with a
   synthetic `smoke_` advisory (separate test set, `?test=1`, retracted after).
-- **Tier 2, local model (Strands + Ollama): passes the synthetic check** (attempt 3, final):
-  qwen2.5:7b + local-only worked example + stricter schema, 2 of 2 claims accepted in 65 s. Not yet
-  run on real advisories: it waits until Susan confirms them (eval/RESULTS.md has the commands).
+- **Tier 2, local model: works on the laptop.** qwen2.5:7b ran on all 13 confirmed advisories
+  (1,297 s, $0). Against AI-drafted reference labels (not human): status P 59.4 % / R 65.6 %,
+  restriction P 88.0 % / R 78.6 %. Hindi 0/3. One false rejection fixed (quoted line). eval/RESULTS.md.
 - **Tier 3, Bedrock: blocked.** New-account quotas 0 (docs/BEDROCK_STATUS.md); support case open.
 
 ## Done tonight
@@ -31,8 +31,8 @@ Live guest URL: https://wafhefxnlxynjjzqyjdjpodcga0kwlyv.lambda-url.ap-south-1.o
 ## Next (Susan)
 1. Check each transcript against its source, then `python -m scripts.confirm <id> [<id> ...]`
    (all 13 still `pending_human`).
-2. Save blind labels: `python -m scripts.label_page` → commit eval/labels.jsonl →
-   `python -m eval.agreement` (kappa) → put the numbers in RESULTS.md / SUBMISSION.md.
+2. Optional, if time: blind labels via `python -m scripts.label_page` (your 4 earlier saves never
+   reached disk; check for "saved ✓"), then rerun the eval with `--labels eval/labels.jsonl` + kappa.
 3. Optional: `python -m scripts.prepare_batch --url <live URL>` → review each draft on the operator
    page → approve yourself (nothing is auto-published).
 4. Record (docs/RECORDING.md + DEMO_SCRIPT.md), upload, put the link in SUBMISSION.md, submit.
@@ -42,5 +42,5 @@ Live guest URL: https://wafhefxnlxynjjzqyjdjpodcga0kwlyv.lambda-url.ap-south-1.o
    Never click Upgrade plan.
 
 ## Numbers
-Tests 357. Bedrock: 1 successful call (Nova Lite, 1,426 in / 136 out tokens, well under $0.001).
+Tests 359. Bedrock: 1 successful call (Nova Lite, 1,426 in / 136 out tokens, well under $0.001).
 Local model calls: $0. AWS spend: $0 billed (Free plan, credits untouched by any measurable charge).

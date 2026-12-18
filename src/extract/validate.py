@@ -89,6 +89,8 @@ def _starts_clean(text: str, i: int) -> bool:
     prev = text[i - 1]
     if prev == "\n" or prev in _START_AFTER:
         return True
+    if prev in "\"'" and _starts_clean(text, i - 1):  # a quoted line or sentence: "No vehicles ..."
+        return True
     if prev != " " or i < 2:
         return False
     before = text[i - 2]

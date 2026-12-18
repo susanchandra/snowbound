@@ -1,25 +1,59 @@
 # Results
 
-**Headline (18 Dec 2026, honest):** model evaluation is pending AWS Bedrock quota approval.
-Human–AI label agreement: pending, because Susan's blind labels are not saved yet (0 of 13 advisories).
-No precision, recall or kappa number exists yet, and none is quoted anywhere.
+**Headline (18 Dec 2026, 23:30 IST):** on 13 real official advisories, the local model qwen2.5:7b
+(Strands + Ollama) scored **status precision 59.4 %, recall 65.6 %** and **restriction precision 88.0 %,
+recall 78.6 %**, measured against reference labels drafted by Claude from the advisory text alone (committed 18 Dec 14:05, before any model run; not checked by a human).
+Span claims ("X to Y") were 96 % precise. Whole-road claims (6 of 37) and Hindi (0 of 3) are the weak spots.
 
-## What exists now
+**Read this first.** These are **not** human labels. Susan's blind labels were not saved in time
+(eval/labels.jsonl is empty), so the reference is the AI-drafted set. That means:
+- the numbers measure agreement between two AIs (the drafting model and qwen2.5:7b), not accuracy
+  against a human;
+- **no human–AI agreement (Cohen's kappa) exists**, and none is quoted;
+- the drafts were not changed after the model ran, so they are independent of its output.
+Bedrock (Claude Haiku 5.5 / Nova Lite) results don't exist yet: its quota is 0.
 
-| Item | State |
+## Local model on real advisories (tier 2)
+
+Model `ollama:qwen2.5:7b` with the local-only prompt and schema (attempt 3 below), on the operator's
+laptop (RTX 3050 4 GB). 13 confirmed advisories (11 English, 2 Hindi), 1,297 s in total, $0, no errors.
+Report: `out/eval/report_qwen_vs_ai_labels.json` (not committed; reproduce with the commands below).
+
+| Metric (13 advisories, AI-drafted reference labels) | Value |
 |---|---|
-| Official advisories collected | 13 (Lahaul & Spiti, Kullu; 2 in Hindi), each with its source |
-| Advisories confirmed by a human (`confirmed` / `double_verified`) | 0: all `pending_human` |
-| Blind human labels (`eval/labels.jsonl`) | 0 rows |
-| AI draft labels (`eval/labels.draft.jsonl`, for the agreement check only) | 13 rows |
-| Model extractions on real advisories | 0: Bedrock blocked (quota 0), local model see below |
-| Tests (pytest) | all passing; count in STATUS.md |
+| Model mentions | 56 |
+| Rejected by the code checks (any rule) | 6 of 56 (10.7 %): partial_sentence 4, place_not_in_evidence 2 |
+| Rejected as not in the source text (`rejected_evidence`) | 0 % |
+| Edge-level status: precision / recall | **59.4 %** (63/106) / **65.6 %** (63/96) |
+| Restriction: precision / recall | **88.0 %** (22/25) / **78.6 %** (22/28) |
+| Status precision by mention kind | span 96.0 % (48/50) · beyond 69.2 % (9/13) · road 16.2 % (6/37) · upto 0 % (0/6) |
+| Status by language | English P 59.4 % / R 67.7 % · Hindi: 0 of 3 expected stretches found |
+| UNMAPPED / open-ended / inferred / multi_claim | 20.0 % / 14.0 % / 4.3 % / 0.0 % |
+| Misses (listed with evidence in the report) | 57 |
 
-How to produce the numbers once labels exist:
+What the numbers say:
+- **The checks did their job.** No mention claimed text that isn't in the advisory. Every rejection was
+  a real fragment or a renamed place ("Rohtang Pass" where the text says "Rohtang"), except one.
+- **Most false positives are "road" mentions.** A whole-road claim maps to every stretch of that road
+  (flagged `broad` for the operator), so one loose sentence becomes many wrong stretches.
+- **Hindi is not handled yet** by this model: it found nothing in the Hindi stretches.
+
+### Calibration (per-rule rejections; only false rejections fixed)
+| Rule | Rejections | Verdict |
+|---|---|---|
+| partial_sentence | 5 → 4 | 4 correct (the model cut off "It is further ordered that …"). **1 false**: the source line is the whole sentence inside quote marks and the model left out only the quotes. Fixed: an opening quote at a line or sentence start now counts as a start; a quote mid-sentence still does not. Two regression tests. |
+| place_not_in_evidence | 2 | Both correct ("Rohtang Pass" vs "Rohtang" in the text). |
+After the fix the recovered claim (a bridge "at 15 Mile, Manali") is UNMAPPED, because it isn't in the
+network, so precision and recall are unchanged.
+
+Reproduce (Ollama running, `scripts\ollama_serve.ps1`; cached, so no model calls on a rerun):
 ```powershell
-.venv\Scripts\python -m eval.agreement      # per-field agreement + Cohen's kappa (Susan vs AI drafts)
-.venv\Scripts\python -m eval.run_eval       # precision/recall etc., once model output exists
+$env:SNOWBOUND_MODEL_ID="ollama:qwen2.5:7b"
+.venv\Scripts\python -m src.extract.extract --out out/extract_qwen2.5_7b data/advisories/2*.json
+.venv\Scripts\python -m eval.run_eval --labels eval/labels.draft.jsonl --extract-dir out/extract_qwen2.5_7b
 ```
+When Susan's blind labels exist: rerun with `--labels eval/labels.jsonl`, plus `python -m eval.agreement`
+for kappa, and replace the headline.
 
 ## Bedrock (tier 3)
 
@@ -50,7 +84,7 @@ similar shape (a "beyond" with a duration, a "span" with a vehicle restriction).
 path can produce checkable claims. It is **not** an accuracy number. Real numbers need the 13 real
 advisories (English and Hindi) against Susan's blind labels.
 
-Next, per Susan's rule: no real advisory is extracted until Susan has confirmed it. Then:
+Done on 18 Dec 23:17, after Susan confirmed all 13 (results at the top of this file). Commands used:
 ```powershell
 .\scripts\ollama_serve.ps1          # in its own window
 $env:SNOWBOUND_MODEL_ID="ollama:qwen2.5:7b"
