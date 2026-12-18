@@ -114,7 +114,8 @@ $Url = & $Aws cloudformation describe-stacks --stack-name snowbound --region $Re
 
 Write-Host "== 7. smoke test against $Url (always runs)"
 & $Py -m scripts.smoke $Url 2026-12-16_lsp_dc_roadstatus_01
-if ($LASTEXITCODE -ne 0) { throw "smoke test failed" }
+if ($LASTEXITCODE -eq 3) { Write-Host "   smoke passed up to the model call; Bedrock unavailable (docs/BEDROCK_STATUS.md)" -ForegroundColor Yellow }
+elseif ($LASTEXITCODE -ne 0) { throw "smoke test failed" }
 Write-Host "LIVE: $Url   (teardown: powershell -ExecutionPolicy Bypass -File scripts\teardown.ps1)"
 $pending = @("budgets", "model", "transcribe", "extract", "deploy") | Where-Object { -not $State.ContainsKey($_) }
 if ($pending) { Write-Host "Still pending: $($pending -join ', ')  (run this command again without -Skip when ready)" -ForegroundColor Yellow }

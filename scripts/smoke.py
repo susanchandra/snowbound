@@ -2,7 +2,8 @@
 ingest -> extract (cached) -> review -> publish -> state -> history -> retract -> state.
 
     python -m scripts.smoke <base_url> <advisory_id>      (token from env SNOWBOUND_OPERATOR_TOKEN or .env)
-Exits non-zero on the first failed check.
+Exits non-zero on the first failed check; exit 3 = all checks before the model call passed and the
+model is unavailable (the app answered 503 "Model unavailable").
 """
 
 import json
@@ -45,7 +46,15 @@ def main(base: str, advisory_id: str) -> None:
         check(False, "operator route refuses a wrong token")
     except urllib.error.HTTPError as e:
         check(e.code == 401, "operator route refuses a wrong token")
-    review = req(base, "/api/draft", {"advisory_id": advisory_id}, tok)
+    try:
+        review = req(base, "/api/draft", {"advisory_id": advisory_id}, tok)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        if e.code == 503 and "Model unavailable" in body:
+            print("PASS draft refused gracefully while the model is unavailable (503, nothing saved)")
+            print("SMOKE OK UP TO BEDROCK: the remaining checks need a working model")
+            raise SystemExit(3)
+        raise
     claims = [c for m in review["mentions"] for c in m["claims"]]
     check(bool(claims), f"draft {review['publish_id']}: {len(review['mentions'])} mentions, {len(claims)} claims, "
                         f"{len(review['rejected'])} rejected")
