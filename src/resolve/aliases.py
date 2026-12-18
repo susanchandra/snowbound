@@ -66,7 +66,7 @@ def build_alias_table(network: Network, data: dict[str, Any],
     for feature in network.features.values():
         _add(places, feature.id, feature.id)
         _add(places, feature.name, feature.id)
-    for road_id in {e.road for e in network.edges.values() if e.road}:
+    for road_id in {r for e in network.edges.values() for r in e.roads}:
         _add(roads, road_id, road_id)
     known = set(network.nodes) | set(network.features)
     for spelling, target in data.get("places", {}).items():

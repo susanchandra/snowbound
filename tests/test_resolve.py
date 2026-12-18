@@ -162,15 +162,17 @@ def test_point_on_plain_node_proposes_incident_edges_for_review(network, aliases
 
 # --- beyond --------------------------------------------------------------------------------
 
-def test_beyond_defaults_to_away_from_origin_to_branch_end(network, aliases):
+def test_beyond_follows_arrival_road_to_next_junction(network, aliases):
+    # Owner rule (18 Dec): "beyond X" follows the road through X and stops at its end or next junction.
+    # Bravo is reached on R1; R1 continues to Charlie, a junction, so the stretch ends there.
     r = resolve_mention(m(kind="beyond", place="Bravo"), network, aliases)
-    assert edges(r) == ["B__C", "B__E", "C__D", "D__F", "D__G", "F__H", "G__H"]
+    assert edges(r) == ["B__C"]
     assert all("open_ended" in c.flags for c in r.claims)
 
 
 def test_beyond_towards_a_place(network, aliases):
     r = resolve_mention(m(kind="beyond", place="Charlie", direction_hint="towards Bravo"), network, aliases)
-    assert edges(r) == ["A__B", "B__C", "B__E", "O__A"]
+    assert edges(r) == ["B__C"]  # Bravo is a junction
 
 
 def test_beyond_from_a_side(network, aliases):
@@ -180,7 +182,7 @@ def test_beyond_from_a_side(network, aliases):
 
 def test_beyond_with_unreadable_hint_falls_back_and_flags(network, aliases):
     r = resolve_mention(m(kind="beyond", place="Delta", direction_hint="near the river"), network, aliases)
-    assert edges(r) == ["D__F", "D__G", "F__H", "G__H"] and "direction_unresolved" in r.flags
+    assert edges(r) == ["D__F", "F__H"] and "direction_unresolved" in r.flags  # stays on R1
 
 
 def test_beyond_end_of_branch_is_flagged(network, aliases):
@@ -199,7 +201,7 @@ def test_upto_open_states_path_and_infers_closure_beyond(network, aliases):
     r = resolve_mention(m(kind="upto", place="Charlie", status="open"), network, aliases)
     assert edges(r, inferred=False) == ["A__B", "B__C", "O__A"]
     assert {c.status for c in r.claims if not c.inferred} == {"NO_CLOSURE_REPORTED"}
-    assert edges(r, inferred=True) == ["C__D", "D__F", "D__G", "F__H", "G__H"]
+    assert edges(r, inferred=True) == ["C__D"]  # R1 beyond Charlie, up to the Delta junction
     assert all(c.status == "CLOSED" and "inferred" in c.flags for c in r.claims if c.inferred)
     assert r.needs_review
 
@@ -263,3 +265,20 @@ def test_proposed_network_and_aliases_load():
     for spelling, ids in seen_in.items():
         assert ids and set(ids) <= advisories, spelling
     assert aliases.place("Gramphoo") == "GRAMPHU"
+
+
+def test_beyond_takes_the_named_road(network, aliases):
+    r = resolve_mention(m(kind="beyond", place="Bravo", road="Road Two"), network, aliases)
+    assert edges(r) == ["B__E"]
+
+
+def test_beyond_does_not_pass_a_junction(network, aliases):
+    r = resolve_mention(m(kind="beyond", place="Alpha"), network, aliases)
+    assert edges(r) == ["A__B"]  # Bravo is a junction; R3 (Alpha-Xray) is a different road
+
+
+def test_edge_with_two_roads_is_on_both():
+    from src.resolve.network import network_from_dict
+    net = network_from_dict({"nodes": [{"id": "P"}, {"id": "Q"}], "origin": "P",
+                             "edges": [{"id": "P__Q", "a": "P", "b": "Q", "road": "R5", "also_roads": ["R6"]}]})
+    assert net.edges_on_road("R5") == net.edges_on_road("R6") == ["P__Q"]

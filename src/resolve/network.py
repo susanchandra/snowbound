@@ -21,6 +21,16 @@ class Edge:
     a: str
     b: str
     road: Optional[str] = None
+    also_roads: tuple[str, ...] = ()  # a stretch can carry two road numbers (e.g. NH505 and NH3)
+
+    @property
+    def roads(self) -> tuple[str, ...]:
+        """Every road this edge belongs to."""
+        return ((self.road,) if self.road else ()) + self.also_roads
+
+    def on_road(self, road_id: Optional[str]) -> bool:
+        """True if the edge carries road_id."""
+        return road_id is not None and road_id in self.roads
 
     def other(self, node: str) -> str:
         """The endpoint that is not `node`."""
@@ -53,7 +63,7 @@ class Network:
 
     def edges_on_road(self, road_id: str) -> list[str]:
         """Edge ids whose road equals road_id, sorted."""
-        return sorted(e.id for e in self.edges.values() if e.road == road_id)
+        return sorted(e.id for e in self.edges.values() if e.on_road(road_id))
 
 
 def _check(condition: bool, message: str) -> None:
@@ -69,7 +79,7 @@ def network_from_dict(data: dict[str, Any]) -> Network:
     edges: dict[str, Edge] = {}
     pairs: set[frozenset[str]] = set()
     for raw in data["edges"]:
-        edge = Edge(raw["id"], raw["a"], raw["b"], raw.get("road"))
+        edge = Edge(raw["id"], raw["a"], raw["b"], raw.get("road"), tuple(raw.get("also_roads", ())))
         _check(edge.id not in edges, f"duplicate edge id {edge.id}")
         _check(edge.a in nodes and edge.b in nodes, f"edge {edge.id} has an unknown endpoint")
         _check(edge.a != edge.b, f"edge {edge.id} is a loop")
@@ -152,3 +162,42 @@ def expand_monotone(network: Network, start: str, dist: dict[str, int],
                     visited.add(neighbour)
                     queue.append(neighbour)
     return sorted(seen_edges)
+
+
+def walk_road(network: Network, start: str, dist: dict[str, int], roads: set[str],
+              first_steps: Optional[set[str]] = None) -> list[str]:
+    """Edges from start outward (larger `dist` only), staying on `roads`, stopping at a junction.
+
+    "Beyond X" follows the road through X and ends at the road's end or the next junction (a node
+    with three or more edges); the edge into the junction is included, nothing past it. If no edge
+    leaving start is on `roads` (or `roads` is empty), the first step may take any outward edge, and
+    the walk then follows that edge's roads.
+    """
+    def outward(node: str, allowed: Optional[set[str]]) -> list[tuple[str, str]]:
+        steps = []
+        for neighbour, edge_id in network.adjacency.get(node, []):
+            if node == start and first_steps is not None and neighbour not in first_steps:
+                continue
+            if dist.get(neighbour, -1) <= dist.get(node, -1):
+                continue
+            if allowed is None or set(network.edges[edge_id].roads) & allowed:
+                steps.append((neighbour, edge_id))
+        return steps
+
+    first = outward(start, roads) if roads else []
+    if not first:
+        first = outward(start, None)
+    seen: set[str] = set()
+    queue = deque()
+    for neighbour, edge_id in first:
+        seen.add(edge_id)
+        queue.append((neighbour, set(roads) & set(network.edges[edge_id].roads) or set(network.edges[edge_id].roads)))
+    while queue:
+        node, allowed = queue.popleft()
+        if len(network.adjacency.get(node, [])) >= 3:
+            continue  # a junction: the stretch ends here
+        for neighbour, edge_id in outward(node, allowed or None):
+            if edge_id not in seen:
+                seen.add(edge_id)
+                queue.append((neighbour, allowed))
+    return sorted(seen)

@@ -168,8 +168,10 @@ Input: validated mentions, the network, the aliases. Output: proposed events per
    - `point(place)` → the feature's edges if it is a feature. A plain node → flag for review; never
      spread to all incident edges silently.
    - `beyond(place)` → edges going away from origin past the place. Direction from `direction_hint`
-     if given, else away from origin. Conservative: cover to the end of that branch, flag
-     `open_ended`, and let the operator trim it in review.
+     if given, else away from origin. It follows the road through the place (the road named in the
+     mention, else the road it is reached on) and stops at that road's end or the next junction
+     (owner decision, 18 Dec); flagged `open_ended`. The inferred part of `upto` uses the same walk.
+     An edge may carry two road numbers (`also_roads`, e.g. Gramphu–Koksar: NH-505 and NH-003).
    - `upto(place)` with open or restricted → stated claim covers origin…place (or X…place for
      "from X side"). Implied claim covers edges beyond the place as closed, with `inferred: true`,
      needing operator approval. `upto` with closed implies nothing.

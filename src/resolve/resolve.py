@@ -3,7 +3,7 @@
 Flags (on claims or on the resolution):
     UNMAPPED          a name is not in the alias table; nothing is proposed, the operator adds an alias
     ambiguous         several equally short paths and no road to choose; all of them are covered
-    open_ended        "beyond"/"upto" coverage runs to the end of the branch; operator trims it
+    open_ended        "beyond"/"upto" coverage runs along the road to its end or next junction; operator checks it
     broad             a whole named road
     inferred          read between the lines (beyond an "upto"); needs operator approval
     point_on_node     a point mention on a plain node; incident edges proposed for review
@@ -22,7 +22,7 @@ from typing import Literal, Optional
 from src.extract.schema import Mention
 from src.resolve.aliases import AliasTable
 from src.resolve.direction import Direction, parse_direction
-from src.resolve.network import Network, all_shortest_paths, distances, expand_monotone
+from src.resolve.network import Network, all_shortest_paths, distances, walk_road
 
 EventStatus = Literal["CLOSED", "RESTRICTED", "NO_CLOSURE_REPORTED"]
 
@@ -134,30 +134,46 @@ def _path_edges(ctx: _Ctx, source: str, target: str) -> list[str]:
         return []
     road = _road_filter(ctx)
     if len(paths) > 1 and road:
-        on_road = [p for p in paths if all(ctx.network.edges[e].road == road for e in p)]
+        on_road = [p for p in paths if all(ctx.network.edges[e].on_road(road) for e in p)]
         paths = on_road or paths
     if len(paths) > 1:
         ctx.flags.append("ambiguous")
-    elif road and any(ctx.network.edges[e].road != road for e in paths[0]):
+    elif road and any(not ctx.network.edges[e].on_road(road) for e in paths[0]):
         ctx.flags.append("road_mismatch")
     return sorted({e for p in paths for e in p})
 
 
+def _arrival_roads(ctx: _Ctx, base: str, anchor: str) -> set[str]:
+    """The road(s) the mention is about: the named road, else the road(s) arriving at anchor from base."""
+    named = _road_filter(ctx)
+    if named:
+        return {named}
+    net = ctx.network
+    roads: set[str] = set()
+    for path in all_shortest_paths(net, base, anchor):
+        if path:
+            roads |= set(net.edges[path[-1]].roads)
+    return roads
+
+
 def _beyond_edges(ctx: _Ctx, anchor: str, direction: Direction) -> list[str]:
-    """Edges past anchor in the hinted direction (default: away from origin)."""
+    """Edges past anchor in the hinted direction (default: away from origin), along the road through
+    anchor, ending at the road's end or the next junction."""
     net = ctx.network
     if direction.mode == "toward" and direction.node is not None:
         target = _node_of(ctx, direction.node)
         if target is not None and target != anchor:
             first_steps = {net.edges[p[0]].other(anchor) for p in all_shortest_paths(net, anchor, target) if p}
-            return expand_monotone(net, anchor, distances(net, anchor), first_steps)
+            roads = {r for e in net.adjacency.get(anchor, []) if e[0] in first_steps for r in net.edges[e[1]].roads}
+            named = _road_filter(ctx)
+            return walk_road(net, anchor, distances(net, anchor), {named} if named else roads, first_steps)
     if direction.mode == "away_from" and direction.node is not None:
         source = _node_of(ctx, direction.node)
         if source is not None and source != anchor:
-            return expand_monotone(net, anchor, distances(net, source))
+            return walk_road(net, anchor, distances(net, source), _arrival_roads(ctx, source, anchor))
     if direction.hint_present:
         ctx.flags.append("direction_unresolved")
-    return expand_monotone(net, anchor, distances(net, net.origin))
+    return walk_road(net, anchor, distances(net, net.origin), _arrival_roads(ctx, net.origin, anchor))
 
 
 def _anchor(ctx: _Ctx, place_id: str) -> Optional[str]:
@@ -193,7 +209,7 @@ def _point(ctx: _Ctx) -> list[EdgeClaim]:
 
 
 def _beyond(ctx: _Ctx) -> list[EdgeClaim]:
-    """beyond(place) -> edges past it, to the end of the branch, flagged open_ended."""
+    """beyond(place) -> edges past it along its road, to the road's end or next junction, open_ended."""
     anchor = _anchor(ctx, ctx.aliases.place(ctx.mention.place))
     direction = parse_direction(ctx.mention.direction_hint, ctx.aliases)
     edges = _beyond_edges(ctx, anchor, direction)
@@ -224,8 +240,8 @@ def _upto(ctx: _Ctx) -> list[EdgeClaim]:
         stated_edges = sorted(set(stated_edges) | set(ctx.network.features[place_id].edges))
     claims = _claims(ctx, stated_edges)
     if event_status(ctx.mention) in ("NO_CLOSURE_REPORTED", "RESTRICTED"):
-        beyond = [e for e in expand_monotone(ctx.network, anchor, distances(ctx.network, base))
-                  if e not in stated_edges]
+        beyond = [e for e in walk_road(ctx.network, anchor, distances(ctx.network, base),
+                                       _arrival_roads(ctx, base, anchor)) if e not in stated_edges]
         claims += _claims(ctx, beyond, status="CLOSED", inferred=True, extra=("open_ended",))
     return claims
 

@@ -79,3 +79,15 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
 - **Open question for Susan: should "beyond X" stop at the end of the road the advisory names?** With
   the proposal, "beyond Gulaba" (Rohtang Road) also covers NH-505 to Sumdo. Conservative today, but it
   will cost precision in the eval. Not changed without an answer.
+
+## Dec 18 (autopilot, owner-approved rules)
+
+- **"beyond X" follows the road through X and stops at the road's end or the next junction** (owner
+  decision). Road = the one named in the mention, else the road of the edge arriving at X. Junction =
+  node with 3+ edges; the edge into it is included. Four resolver tests encoded the old "to the end of the
+  branch" rule; their expected values were updated to the owner's new rule (not weakened: same
+  assertions, new spec) and 3 tests were added (named road, junction stop, two-road edge).
+- **Edges can carry two roads (`also_roads`).** GRAMPHU__KOKSAR and KOKSAR__ATNP carry NH505 + NH3: the
+  owner decided Gramphu–Koksar carries both, and the district reports list "Koksar to Darcha" (which runs
+  over Koksar–ATNP) under NH-003, so the same applies to Koksar–ATNP.
+- **Network promoted** to data/network.json and data/aliases.json (owner-approved). Kuthbihal → KOKSAR alias, low confidence.
