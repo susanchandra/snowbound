@@ -88,3 +88,34 @@ def test_draft_changes_counts_edits_additions_and_removals():
          {"edge": "C", "status": "CLOSED"}]
     assert draft_changes(d, f) == 2
     assert draft_changes(d, []) == 2
+
+
+def _label_root(tmp_path):
+    import shutil
+    from pathlib import Path
+    real = Path(__file__).resolve().parent.parent
+    (tmp_path / "data").mkdir(); (tmp_path / "eval").mkdir()
+    shutil.copy(real / "data" / "network.json", tmp_path / "data" / "network.json")
+    shutil.copytree(real / "data" / "advisories", tmp_path / "data" / "advisories")
+    shutil.copy(real / "eval" / "labels.draft.jsonl", tmp_path / "eval" / "labels.draft.jsonl")
+    return tmp_path
+
+
+def test_label_page_blind_by_default_hides_drafts_completely(tmp_path):
+    from scripts.label_page import App
+    app = App(_label_root(tmp_path))
+    assert app.blind and app.drafts() == {}
+    page = app.page()
+    assert "draftnote" not in page.split("<script")[0] and "Draft by Claude" not in page
+    assert "claude-opus-5.5 draft" not in page and '"drafts": {}' in page
+    aid = next(iter(json.loads(l)["advisory_id"] for l in (tmp_path / "eval" / "labels.draft.jsonl").open(encoding="utf-8")))
+    row = app.save({"advisory_id": aid, "expected": [], "from_draft": True})
+    assert row["blind"] is True and row["labelled_by"] == "susan" and "changed_from_draft" not in row
+
+
+def test_label_page_not_blind_marks_rows(tmp_path):
+    from scripts.label_page import App
+    app = App(_label_root(tmp_path), blind=False)
+    assert app.drafts() and "Draft by Claude" in app.page()
+    aid = next(iter(app.drafts()))
+    assert app.save({"advisory_id": aid, "expected": [], "from_draft": True})["blind"] is False

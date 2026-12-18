@@ -86,12 +86,15 @@ def restriction_key(restriction: Optional[dict]) -> Optional[tuple]:
 
 
 def load_labels(path: Path, network: Network) -> dict[str, list[Label]]:
-    """Read labels.jsonl; unknown edges or statuses are errors (they are typos)."""
+    """Read labels.jsonl; unknown edges or statuses are errors (they are typos). Rows marked blind=false are skipped."""
     labels: dict[str, list[Label]] = {}
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if not line.strip():
             continue
         row = json.loads(line)
+        if row.get("blind") is False:  # saved with Claude's drafts visible: not a blind label
+            print(f"skip {row['advisory_id']}: label not blind (eval uses blind human labels only)")
+            continue
         items = []
         for item in row["expected"]:
             if item["edge"] not in network.edges:

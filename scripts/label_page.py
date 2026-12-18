@@ -1,10 +1,13 @@
 """Blind labelling tool (Phase E): a human writes the expected edge-level outcome of each advisory.
 
-    python -m scripts.label_page            # then open http://127.0.0.1:8765
+    python -m scripts.label_page            # blind (default), then open http://127.0.0.1:8765
+    python -m scripts.label_page --no-blind # shows Claude's drafts (eval/labels.draft.jsonl); NOT for eval
 
 Shows only the advisory text, its metadata and its page image. It never reads model output
 (out/extract) so labels can't be anchored on what the model said. Saving writes one line per
 advisory to eval/labels.jsonl (replacing an earlier line for the same advisory).
+Blind mode (the default) never reads eval/labels.draft.jsonl either: no prefill, no banner. Each saved
+row records "blind": true/false so the eval can refuse non-blind labels.
 """
 
 import argparse
@@ -130,7 +133,7 @@ function show(id){ cur=id; evidence=null; const a=D.advisories.find(x=>x.id===id
     d.onclick=()=>{document.querySelectorAll('.line').forEach(x=>x.classList.remove('sel')); d.classList.add('sel'); evidence=l;}; t.appendChild(d);});
   document.getElementById('img').innerHTML=a.image?'<img src="/img/'+a.id+'">':'(none)';
   const draft = !D.labels[id] && D.drafts[id]; const prev = D.labels[id] || D.drafts[id];
-  document.getElementById('draftnote').style.display = draft ? 'block' : 'none';
+  const dn = document.getElementById('draftnote'); if (dn) dn.style.display = draft ? 'block' : 'none';
   document.getElementById('notes').value = prev? (prev.notes||'') : '';
   const byEdge = {}; (prev?prev.expected:[]).forEach(x=>byEdge[x.edge]=x);
   const tb=document.getElementById('edges'); tb.innerHTML='<tr><th>stretch</th><th>status</th><th>vehicle</th><th>one-way</th><th>evidence</th></tr>';
@@ -165,8 +168,9 @@ refresh(); show((D.advisories.find(a=>!D.labels[a.id])||D.advisories[0]).id); re
 class App:
     """Everything the handler needs; built once at startup."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, blind: bool = True) -> None:
         self.root = root
+        self.blind = blind
         self.labels_path = root / "eval" / "labels.jsonl"
         net = json.loads((root / "data" / "network.json").read_text(encoding="utf-8"))
         names = {n["id"]: n.get("name") or n["id"] for n in net["nodes"]}
@@ -182,6 +186,8 @@ class App:
                 for l in self.labels_path.read_text(encoding="utf-8").splitlines() if l.strip()}
 
     def drafts(self) -> dict[str, Any]:
+        if self.blind:
+            return {}
         path = self.root / "eval" / "labels.draft.jsonl"
         if not path.exists():
             return {}
@@ -193,12 +199,16 @@ class App:
                 "advisories": [{"id": a["id"], "publisher": a["publisher"], "published_at": a["published_at"],
                                 "language": a["language"], "source_url": a["source_url"], "raw_text": a["raw_text"],
                                 "image": bool(a.get("image_path"))} for a in self.advisories]}
-        return PAGE.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
+        page = PAGE
+        if self.blind:
+            start = page.index('<div id=draftnote'); page = page[:start] + page[page.index('</div>', start) + 6:]
+        return page.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
 
     def save(self, row: dict[str, Any]) -> dict[str, Any]:
         if row.get("advisory_id") not in {a["id"] for a in self.advisories}:
             raise ValueError("unknown advisory")
         clean = validate_row(row, self.edge_ids)
+        clean["blind"] = self.blind
         draft = self.drafts().get(row["advisory_id"])
         if row.get("from_draft") and draft:
             clean["labelled_by"] = "susan (checked Claude draft)"
@@ -252,8 +262,11 @@ def make_handler(app: App):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--blind", action=argparse.BooleanOptionalAction, default=True,
+                        help="hide Claude's drafts completely (default). --no-blind shows them; not for eval.")
     args = parser.parse_args()
-    app = App(ROOT)
+    app = App(ROOT, blind=args.blind)
+    print("BLIND mode: drafts hidden" if args.blind else "NOT BLIND: drafts shown; labels will be marked blind=false")
     print(f"Labelling {len(app.advisories)} advisories -> {app.labels_path}")
     print(f"Open http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
     ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(app)).serve_forever()

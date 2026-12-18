@@ -105,3 +105,10 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
 - **Operator token** generated into .env (gitignored) by deploy.ps1; passed as a NoEcho parameter.
 - **double_verified** review status (owner instruction): saved transcript (by Claude from the image)
   and an independent Bedrock vision transcription agree on every saved line. Counted like confirmed.
+- **Blind human labels for the eval (owner decision, 18 Dec)**: `scripts.label_page` is blind by default
+  (no drafts, no banner, no prefill); `--no-blind` exists but its rows are marked `blind: false` and
+  `eval.run_eval` skips them. Claude's text-only labels stay in `eval/labels.draft.jsonl` and are used
+  only for `eval.agreement` (per-field agreement + Cohen's kappa for status, written into RESULTS.md).
+  Agreement unit: every (advisory, edge) either annotator labelled; a missing edge counts as "none".
+- **go_live.ps1 Free-plan guard**: reads `freetier get-account-plan-state`; stops if not FREE; if it
+  can't read the plan, asks Susan to confirm from the console. Inline IAM policy in docs/iam-inline-policy.json.

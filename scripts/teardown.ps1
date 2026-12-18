@@ -10,3 +10,5 @@ $Account = (& $Aws sts get-caller-identity --query Account --output text)
 $Bucket = "snowbound-artifacts-$Account-$Region"
 & $Aws s3 rb "s3://$Bucket" --force --region $Region 2>$null
 Write-Output "Deleted stack $Stack and bucket $Bucket (DynamoDB data is gone with the stack)."
+
+Write-Host "Stack and bucket deleted. Never click Upgrade plan. After the hackathon: close the account and revoke the UPI mandate." -ForegroundColor Yellow

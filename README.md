@@ -60,13 +60,19 @@ the exact source sentence, and the page shows how old each status is.
 
 ## Evaluation
 
-Labels in `eval/labels.jsonl` were written from the advisory text, blind to model output.
-Claude drafted them from the text (`eval/labels.draft.jsonl`), and Susan checks and corrects every row
-in the labelling page, which records how many rows were changed. _(Labelling in progress.)_
+The gold labels (`eval/labels.jsonl`) are **blind human labels**: Susan labelled each advisory from its
+text and page image in `scripts/label_page.py`, which by default shows no model output and no drafts.
+Rows saved with drafts visible are marked `blind: false`, and the eval skips them. _(Labelling in progress.)_
+
+Separately, Claude labelled the same advisories from the text alone (`eval/labels.draft.jsonl`, written
+before any model run). Those drafts are not used for scoring. [eval/RESULTS.md](eval/RESULTS.md) reports
+how far they agree with Susan's labels (per-field agreement and Cohen's kappa for status), as a check
+on how clear the labelling task is.
 
 | Metric | Value |
 |---|---|
-| Advisories (labelled / total) | _pending labels_ / 13 |
+| Advisories (blind-labelled / total) | _pending labels_ / 13 |
+| Annotator agreement, status (Cohen's kappa) | _pending_ |
 | Edge-level status precision / recall | _pending_ |
 | Restriction precision / recall | _pending_ |
 | Evidence rejection rate | _pending_ |
@@ -132,8 +138,9 @@ nothing billed per hour.
 - **Claude Code (Claude Opus 5.5)** wrote most of the code and tests under Susan's direction: the
   extraction prompt, evidence validation, resolver, fold, staleness, API, pages, deploy scripts and
   eval harness. It also searched official sites and the Wayback Machine for advisories, transcribed
-  the advisory PDFs, proposed the road network with cited sources, drafted the eval labels from the
-  text (checked and corrected by Susan) and drafted these docs. Design decisions are logged in
+  the advisory PDFs, proposed the road network with cited sources, wrote a second, independent set of
+  labels from the text (used only for the agreement check; the eval uses Susan's blind labels) and
+  drafted these docs. Design decisions are logged in
   [DECISIONS.md](DECISIONS.md).
 - **Claude Haiku 5.5 on Amazon Bedrock** extracts road mentions at runtime, and a Bedrock vision
   model does the second transcription. Neither decides a status; deterministic, tested code does.

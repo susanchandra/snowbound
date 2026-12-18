@@ -25,11 +25,12 @@ the sentence really is in the advisory, maps places to 29 road stretches (Englis
 and appends approved claims to an event log in DynamoDB. Status at any time is computed from that log,
 and statuses past their fresh window are marked OLD, never hidden. The page never says "safe" or "open".
 
-We evaluated it on [N] real official advisories (Hindi included), labelled blind to model output:
-status precision [P], recall [R], evidence rejection rate [X] %.
+We evaluated it on [N] real official advisories (Hindi included) with blind human labels:
+status precision [P], recall [R], evidence rejection rate [X] %. A second annotator's labels agree with
+them at Cohen's kappa [K] for status.
 
 **AWS:** Amazon Bedrock (Claude Haiku 5.5), AWS Lambda with a Function URL, Amazon DynamoDB
 (on-demand), Amazon S3 (deploy artifacts), CloudWatch Logs. One-command deploy and teardown.
 
 **AI tools used:** Claude Code (Claude Opus 5.5) for most code, tests, data collection, transcription,
-label drafts and docs, under human direction and review. Details in the README.
+a second set of labels for the agreement check, and docs, under human direction and review. Details in the README.

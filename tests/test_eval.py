@@ -191,3 +191,11 @@ def test_eval_ignores_advisories_not_confirmed_by_a_human(tmp_path):
     (out / "a3.json").write_text(json.dumps({k: v for k, v in run("a3", []).items() if k != "review_status"}),
                                  encoding="utf-8")
     assert list(run_eval.load_extractions(out)) == ["a1"]
+
+
+def test_non_blind_labels_are_skipped(network, tmp_path):
+    edge = next(iter(network.edges))
+    rows = [{"advisory_id": "blind", "blind": True, "expected": [label(edge, "CLOSED")]},
+            {"advisory_id": "seen_drafts", "blind": False, "expected": [label(edge, "CLOSED")]},
+            {"advisory_id": "hand_written", "expected": [label(edge, "CLOSED")]}]
+    assert set(labels_from(network, rows, tmp_path)) == {"blind", "hand_written"}

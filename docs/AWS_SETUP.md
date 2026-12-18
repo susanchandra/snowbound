@@ -25,7 +25,9 @@ credits not counted against them). To make them by hand instead:
    - `AmazonBedrockFullAccess`
    - `AWSCloudFormationFullAccess`, `AmazonS3FullAccess`, `AmazonDynamoDBFullAccess`,
      `AWSLambda_FullAccess`, `IAMFullAccess`, `CloudWatchLogsFullAccess` (needed by the deploy)
-   - `AWSBudgetsActionsWithAWSResourceControlAccess` (so the CLI can create the budget alerts)
+   Then on the user's **Permissions** tab → **Add permissions** → **Create inline policy** → **JSON**, paste
+   `docs/iam-inline-policy.json` (lets the CLI create the budget alerts and read whether the account is
+   still on the Free plan; nothing else). Name it `snowbound-budgets-plan`.
    Delete the user after the hackathon (teardown in README).
 3. Open the user → **Security credentials** → **Create access key** → "Command Line Interface (CLI)".
    Download the .csv and keep it outside the repo. Never paste the keys into chat.
@@ -57,3 +59,8 @@ This sends one synthetic advisory (about 2k tokens) and confirms the model ID. U
 the Nova Lite ID `apac.amazon.nova-lite-v1:0` for ap-south-1.
 
 Then say **"aws ready"** (and the credit balance).
+
+## Never
+- Never click **Upgrade plan** (it moves the account to paid). `go_live.ps1` stops if the plan is not FREE.
+- After the hackathon: run `scripts\teardown.ps1`, close the account, and revoke the UPI AutoPay mandate in
+  your UPI app.

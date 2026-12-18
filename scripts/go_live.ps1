@@ -1,7 +1,7 @@
 # Everything that needs AWS, in order, once the account is active and `aws configure` works.
 # Usage (from D:\snowbound):
 #   powershell -ExecutionPolicy Bypass -File scripts\go_live.ps1 -AlertEmail you@example.com
-# Steps: identity check (refuses root) -> budgets ($0.01 zero-spend + $5) -> one model call
+# Steps: identity check (refuses root) -> Free plan check (stops if PAID) -> budgets ($0.01 zero-spend + $5) -> one model call
 # (Haiku 5.5, else Nova Lite) -> second transcription of every advisory -> deploy -> smoke test.
 # Each step is safe to re-run. Stops at the first failure.
 param([Parameter(Mandatory = $true)][string]$AlertEmail, [switch]$SkipTranscribe)
@@ -18,6 +18,20 @@ if ($LASTEXITCODE -ne 0) { throw "aws CLI not configured: run aws configure (doc
 if ($arn -match ":root$") { throw "signed in as root: create the snowbound-cli IAM user (docs/AWS_SETUP.md step 3)" }
 $Account = & $Aws sts get-caller-identity --query Account --output text
 Write-Host "   $arn"
+
+Write-Host "== 1b. account plan (must be FREE)"
+$plan = & $Aws freetier get-account-plan-state --region us-east-1 --output json 2>$null
+if ($LASTEXITCODE -ne 0 -or -not $plan) {
+  Write-Host "   !! WARNING: could not read the account plan (the IAM user may lack freetier:GetAccountPlanState)." -ForegroundColor Yellow
+  Write-Host "   !! Check by hand: Billing and Cost Management console -> it must say 'Free plan'." -ForegroundColor Yellow
+  $ans = Read-Host "   Type FREE to confirm the console shows the Free plan, anything else stops"
+  if ($ans -ne "FREE") { throw "stopped: plan not confirmed as Free" }
+} else {
+  $state = $plan | ConvertFrom-Json
+  $credits = $state.accountPlanRemainingCredits
+  Write-Host "   plan $($state.accountPlanType), status $($state.accountPlanStatus), credits left $($credits.amount) $($credits.unit)"
+  if ($state.accountPlanType -ne "FREE") { throw "account is on the $($state.accountPlanType) plan, not FREE: stopping before anything is created" }
+}
 
 Write-Host "== 2. budgets"
 $existing = & $Aws budgets describe-budgets --account-id $Account --query "Budgets[].BudgetName" --output text 2>$null
@@ -59,3 +73,5 @@ Write-Host "== 6. smoke test against $Url"
 & $Py -m scripts.smoke $Url 2026-12-16_lsp_dc_roadstatus_01
 if ($LASTEXITCODE -ne 0) { throw "smoke test failed" }
 Write-Host "LIVE: $Url   (teardown: powershell -ExecutionPolicy Bypass -File scripts\teardown.ps1)"
+Write-Host ""
+Write-Host "Never click Upgrade plan. After the hackathon: run teardown, close the account, revoke the UPI mandate." -ForegroundColor Yellow
