@@ -190,3 +190,49 @@ def test_unconfirmed_saved_advisory_is_refused(svc):
     with pytest.raises(HttpError, match="not confirmed"):
         route(svc, "POST", "/api/manual", {}, {"x-operator-token": TOKEN},
               {"advisory_id": "pending_01", "entries": [entry()]}, TOKEN)
+
+
+# --- batch preparation from human labels (scripts/prepare_batch.py) ------------------------------
+
+def test_batch_finds_the_single_supporting_line_and_groups_stretches(net, aliases):
+    from scripts.prepare_batch import prepare
+    adv = {"raw_text": TEXT.replace("North Gate closed for repairs.\n", "")}  # else B__C has 2 supporting lines
+    label = {"expected": [{"edge": "A__B", "status": "CLOSED"}, {"edge": "B__C", "status": "CLOSED"},
+                          {"edge": "C__D", "status": "RESTRICTED", "restriction": {"vehicle": "4x4_chains"}}]}
+    entries, needs = prepare(adv, label, net, aliases)
+    assert needs == []
+    assert {(tuple(e["edge_ids"]), e["evidence"]) for e in entries} == {
+        (("A__B", "B__C"), "Alpha to Charlie closed due to snowfall."),
+        (("C__D",), "Charly to Delta - Open 4X4 vehicle with chains only.")}
+
+
+def test_batch_two_supporting_lines_need_evidence(net, aliases):
+    from scripts.prepare_batch import prepare
+    # "Alpha to Charlie closed" and "North Gate closed" (a feature on B__C) both support B__C: not guessed.
+    entries, needs = prepare({"raw_text": TEXT}, {"expected": [{"edge": "B__C", "status": "CLOSED"}]}, net, aliases)
+    assert entries == [] and needs[0]["why"] == "2 lines could support it"
+
+
+def test_batch_never_guesses(net, aliases):
+    from scripts.prepare_batch import prepare
+    label = {"expected": [
+        {"edge": "D__F", "status": "CLOSED"},                 # only "not closed beyond Delta" mentions it: no line
+        {"edge": "A__B", "status": "NO_CLOSURE_REPORTED"},     # the only line says closed: status disagrees
+        {"edge": "C__D", "status": "RESTRICTED"},              # no vehicle and no time window in the line
+    ]}
+    entries, needs = prepare({"raw_text": TEXT}, label, net, aliases)
+    assert entries == [] and {n["edge"] for n in needs} == {"D__F", "A__B", "C__D"}
+
+
+def test_batch_takes_a_time_window_verbatim(net, aliases):
+    from scripts.prepare_batch import prepare
+    text = TEXT + "Alpha to Bravo restricted 10:00 AM to 02:00 PM.\n"
+    entries, needs = prepare({"raw_text": text}, {"expected": [{"edge": "A__B", "status": "RESTRICTED"}]}, net, aliases)
+    assert needs == [] and entries[0]["time_window"] == "10:00 AM to 02:00 PM"
+
+
+def test_batch_partial_cover_goes_to_needs_evidence(net, aliases):
+    from scripts.prepare_batch import prepare
+    # Label covers only A__B, but the only line names Alpha..Charlie: the ends don't match -> needs evidence.
+    entries, needs = prepare({"raw_text": TEXT}, {"expected": [{"edge": "A__B", "status": "CLOSED"}]}, net, aliases)
+    assert entries == [] and "check failed" in needs[0]["why"]
