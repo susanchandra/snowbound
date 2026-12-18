@@ -35,5 +35,5 @@ extraction needs Bedrock.
 3. Sat 19 Dec 10:00 IST: if still blocked, Susan picks contingency A or B (docs/CONTINGENCY.md).
 
 ## Numbers
-Tests 318. Bedrock: 1 successful call (Nova Lite, 1,426 in / 136 out tokens, well under $0.001).
+Tests 317. Bedrock: 1 successful call (Nova Lite, 1,426 in / 136 out tokens, well under $0.001).
 AWS spend: $0 billed (Free plan, credits $120 untouched by any measurable charge).
