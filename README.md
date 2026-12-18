@@ -9,6 +9,9 @@ Built by Susan Chandra Bonkuri (team Snowtrace) for WeMakeDevs × AWS Winter Hac
 
 > Shows what officials last published. Not a safety guarantee. Check with local police before travelling.
 
+**Live:** guest page https://wafhefxnlxynjjzqyjdjpodcga0kwlyv.lambda-url.ap-south-1.on.aws/ ·
+operator page at `/operator` (token needed) · deployed in ap-south-1 (Mumbai).
+
 ## The problem
 
 On 5 Dec 2026 more than 200 vehicles were stuck in snow near the Atal Tunnel and were guided out
@@ -26,21 +29,35 @@ the exact source sentence, and the page shows how old each status is.
 
 ## What it does
 
-- **Operator** (a taxi operator or homestay owner) pastes an advisory they already received. The
-  model extracts mentions, code checks each one against the text, and the operator reviews a per-stretch
-  diff, approves it and publishes.
+- **Operator** (a taxi operator or homestay owner) turns an advisory they already received into claims
+  about road stretches, reviews a per-stretch diff ("Sissu–Tandi: UNKNOWN → CLOSED"), approves it and
+  publishes. Any publish can be retracted.
 - **Guests** open a read-only link that works on slow phones. Each stretch shows its status, source
   and age, and stale entries are marked OLD. Tapping a stretch shows its history with the official
-  sentences. A slider replays the record as it stood at any earlier time, and "Copy as text" gives
-  a summary to paste into WhatsApp.
+  sentences and how each claim was made. A slider replays the record as it stood at any earlier time,
+  and "Copy as text" gives a summary to paste into WhatsApp.
 - Four states only: **CLOSED**, **RESTRICTED**, **NO CLOSURE REPORTED**, **NO INFORMATION**.
   The guest page never says "safe" or "open", and a test enforces that.
+
+### Three ways to turn an advisory into claims (same checks for all three)
+
+| Tier | How | Status (18 Dec) |
+|---|---|---|
+| 1. Manual entry | The operator picks the stretches and status and pastes the exact sentence | **Works, live.** Covered by the deployed smoke test |
+| 2. Local model | Strands Agents + Ollama on the operator's laptop (`ollama:` model IDs) | __TIER2__ |
+| 3. Bedrock | Claude Haiku 5.5, with Amazon Nova Lite as fallback | **Blocked**: new-account Bedrock quotas are 0 ([docs/BEDROCK_STATUS.md](docs/BEDROCK_STATUS.md)). Support case open |
+
+Whatever the tier, a claim is published only if its evidence passes the same code checks: a whole
+sentence or line of the advisory, its places named in it, and the same normalisation. Each event
+records its method (`manual` or `model:<id>`), and the history shows it. When no model is reachable,
+the operator page says "Model unavailable … Nothing was saved" (HTTP 503) and the guest page keeps
+working.
 
 ## How it works
 
 ![architecture](docs/architecture.svg)
 
-1. **Extraction (AI only reads).** Claude Haiku 5.5 on Amazon Bedrock returns a JSON list of mentions
+1. **Extraction (AI only reads; tiers 2–3).** Claude Haiku 5.5 on Amazon Bedrock returns a JSON list of mentions
    (span / point / beyond / upto / road) using structured outputs. Each mention carries its evidence
    sentence in the original script, Hindi included. Every response is cached by input hash and
    never re-requested.
@@ -66,6 +83,10 @@ The gold labels (`eval/labels.jsonl`) are **blind human labels**: Susan labelled
 text and page image in `scripts/label_page.py`, which by default shows no model output and no drafts.
 Rows saved with drafts visible are marked `blind: false`, and the eval skips them. _(Labelling in progress.)_
 
+**Current status, stated plainly:** model evaluation is pending Bedrock quota approval. The local-model
+attempts are recorded in [eval/RESULTS.md](eval/RESULTS.md). Human–AI label agreement is reported
+there once the blind labels are saved.
+
 Separately, Claude labelled the same advisories from the text alone (`eval/labels.draft.jsonl`, written
 before any model run). Those drafts are not used for scoring. [eval/RESULTS.md](eval/RESULTS.md) reports
 how far they agree with Susan's labels (per-field agreement and Cohen's kappa for status), as a check
@@ -90,7 +111,8 @@ Full report: [eval/RESULTS.md](eval/RESULTS.md) (written after the live run).
 - **Transcripts.** Claude transcribed the PDFs, and an independent Bedrock vision transcription was
   compared line by line (`scripts/transcribe_check.py`). Advisories where both agree are marked
   `double_verified`; differences are resolved by zooming into the page image. Susan spot-checks
-  two at random. _(Runs once AWS is active; until then all 13 are `pending_human`.)_
+  two at random. _(The Bedrock check is blocked by the quota, so all 13 are still `pending_human` until
+  Susan confirms them by hand with `scripts/confirm.py`.)_
 - **Road network** (`data/network.json`): 29 nodes and 29 stretches, each with a cited source
   (OpenStreetMap and official documents) and a confidence level.
 
@@ -104,6 +126,16 @@ Full report: [eval/RESULTS.md](eval/RESULTS.md) (written after the live run).
 - Code cannot tell which status in a multi-status sentence belongs to which stretch. Those sentences
   are flagged `multi_claim` for the operator.
 - There were few Hindi road orders in the archives (2 of 13), so the Hindi results are thin.
+- **Bedrock quota.** The new account's Nova Lite quotas are 0, two of them not adjustable. Model
+  extraction on AWS (tier 3) waits for AWS Support, and so does the model eval.
+- **Local model (tier 2)** runs on the operator's laptop, not in the cloud, and a small model is
+  weaker than the hosted ones. See eval/RESULTS.md for what it actually did.
+- **No official feed.** Advisories are PDFs and scanned images on district websites. The operator
+  brings them in by hand; nothing is scraped.
+- **Transcripts are confirmed by a human.** Scanned advisories were transcribed and must be checked
+  word by word before they are used.
+- The Hindi status-keyword lists (`src/extract/status_words.py`) have not yet been reviewed by a
+  native speaker.
 - One operator, a shared token, no user accounts. No forecasts and no alerts.
 
 ## Run it
@@ -121,8 +153,13 @@ Whole pipeline offline (hand-written synthetic responses, no AWS):
 .venv\Scripts\python -m scripts.serve_local --store out/offline/store
 ```
 Then open http://127.0.0.1:8780 (guest) and http://127.0.0.1:8780/operator (token `local`).
+Manual entry (tier 1) is section 1b of the operator page.
 
-Deploy to AWS (ap-south-1): budgets, model check, second transcription, deploy and smoke test:
+Local model (tier 2, optional; docs/CONTINGENCY.md): start Ollama with `scripts\ollama_serve.ps1`, then
+run extraction with `$env:SNOWBOUND_MODEL_ID="ollama:qwen3:4b"`.
+
+Deploy to AWS (ap-south-1): budgets, model check, second transcription, deploy and smoke test. It is
+resumable, and `-Skip transcribe,extract` deploys without Bedrock:
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\go_live.ps1 -AlertEmail <your email>
 ```
@@ -181,5 +218,9 @@ Built for one corridor, one operator, tens of advisories and a few hundred event
   labels from the text (used only for the agreement check; the eval uses Susan's blind labels) and
   drafted these docs. Design decisions are logged in
   [DECISIONS.md](DECISIONS.md).
-- **Claude Haiku 5.5 on Amazon Bedrock** extracts road mentions at runtime, and a Bedrock vision
-  model does the second transcription. Neither decides a status; deterministic, tested code does.
+- **Claude Haiku 5.5 / Amazon Nova on Amazon Bedrock** are the runtime extraction models (tier 3), and
+  a Bedrock vision model does the second transcription. Both are blocked for now by the new-account quota.
+  Nova Lite answered one synthetic test call before the block.
+- **Local open-source models through Strands Agents + Ollama** (tier 2): qwen3:4b, and qwen2.5:7b as
+  the second attempt; outcome in eval/RESULTS.md.
+- None of these models decides a status; deterministic, tested code does.

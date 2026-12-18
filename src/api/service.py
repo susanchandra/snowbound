@@ -265,7 +265,7 @@ class Service:
                 for h in reversed(history(self.events(test), self.store.retractions(), edge_id))]
 
     def time_range(self) -> Optional[tuple[str, str]]:
-        events = self.store.events()
+        events = self.events()  # live events only: smoke-test events never shape the guest slider
         if not events:
             return None
         return (min(e.reported_at for e in events).isoformat(), self.clock().isoformat())

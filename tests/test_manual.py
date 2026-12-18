@@ -236,3 +236,10 @@ def test_batch_partial_cover_goes_to_needs_evidence(net, aliases):
     # Label covers only A__B, but the only line names Alpha..Charlie: the ends don't match -> needs evidence.
     entries, needs = prepare({"raw_text": TEXT}, {"expected": [{"edge": "A__B", "status": "CLOSED"}]}, net, aliases)
     assert entries == [] and "check failed" in needs[0]["why"]
+
+
+def test_smoke_events_do_not_shape_the_guest_slider(svc):
+    """Regression (found on the live page 18 Dec): the slider range started at the smoke test's time."""
+    pub = svc.draft_manual(advisory("smoke_test_02"), [entry()])
+    svc.approve(pub["publish_id"], [c["claim_id"] for m in svc.review(pub["publish_id"])["mentions"] for c in m["claims"]])
+    assert svc.events(test=True) and svc.time_range() is None
