@@ -30,6 +30,21 @@ mark.closed{background:#f6c7c7}mark.open{background:#c7e3f6}mark.restricted{back
 <div class="row"><button id="go">Extract and check evidence</button><span id="m1"></span></div>
 <details><summary>…or load a saved advisory by id</summary><div class="row"><input id="aid" size="40"><button id="load">Load</button></div></details>
 </section>
+<section><h3>1b. Manual entry (when no model is available)</h3>
+<p class="muted">Use a confirmed advisory: a saved one by id, or the text pasted in section 1. Pick the stretches, the status, and paste the exact sentence. The same evidence checks as model claims apply.</p>
+<div class="row"><label>Advisory id <input id="maid" size="36" placeholder="empty = use the text pasted above"></label></div>
+<div class="row"><label style="flex:1 1 280px">Stretches (in road order; Ctrl/Cmd-click for several)<br><select id="medges" multiple size="8" style="width:100%"></select></label>
+<div style="flex:1 1 280px"><div class="row"><label>Status <select id="mst"><option value="CLOSED">closed</option><option value="RESTRICTED">restricted</option><option value="NO_CLOSURE_REPORTED">no closure reported</option></select></label></div>
+<div class="row"><label>Restriction <select id="mveh"><option value="">none</option><option value="4x4">4x4</option><option value="4x4_chains">4x4 + chains</option><option value="emergency_only">emergency only</option></select></label>
+<label><input type="checkbox" id="m1w"> one-way</label></div>
+<div class="row"><label>Other restriction <input id="moth" size="22"></label></div>
+<div class="row"><label>Time window <input id="mtw" size="16" placeholder="10 AM to 2 PM"></label>
+<label>Time phrase <input id="mtt" size="14" placeholder="since morning"></label></div>
+<div class="row"><label>Duration <input id="mdur" size="22" placeholder="until further orders"></label></div></div></div>
+<label>Evidence: the exact sentence or line from the advisory<textarea id="mev" style="min-height:50px"></textarea></label>
+<div class="row"><button id="madd">Add entry</button><button id="mgo">Check and create draft</button><span id="m3"></span></div>
+<ol id="mlist"></ol>
+</section>
 <section id="rev" hidden><h3>2. Review <span id="pid" class="muted"></span></h3>
 <div id="unm"></div><div id="ments"></div>
 <details><summary id="rejs"></summary><div id="rej"></div></details>
@@ -52,7 +67,7 @@ function hl(text, spans){ if(!spans || !spans.length) return esc(text); var out 
 var WARN = ["inferred","open_ended","ambiguous","broad","multi_claim","UNMAPPED","conflicting_duplicate","direction_unresolved","road_mismatch","no_path"];
 function flags(fs){ return fs.map(function(f){ return '<span class="flag' + (WARN.indexOf(f) >= 0 ? " warn" : "") + '">' + esc(f) + "</span>"; }).join(""); }
 function show(r){ cur = r; document.getElementById("rev").hidden = false;
-  document.getElementById("pid").textContent = r.publish_id + " · " + r.status + " · " + (r.model || "");
+  document.getElementById("pid").textContent = r.publish_id + " · " + r.status + " · " + (r.method || r.model || "");
   var u = document.getElementById("unm");
   u.innerHTML = r.unmapped.length ? "<p><b>Unmapped names</b> (not guessed). Map one to a place, then the draft is re-resolved without asking the model again:</p>" +
     r.unmapped.map(function(n){ return '<div class="row"><code>' + esc(n) + '</code> → <select data-sp="' + esc(n) + '"><option value="">choose…</option>' +
@@ -67,7 +82,7 @@ function show(r){ cur = r; document.getElementById("rev").hidden = false;
           esc(c.edge) + "</td><td>" + esc(c.from_status) + '<br><span class="muted">' + esc(c.current) + "</span></td><td><b>" + esc(c.to_status) + "</b>" +
           (c.inferred ? " (inferred)" : "") + '<br><span class="muted">' + esc(c.proposed) + "</span></td><td>" + flags(c.flags) + "</td></tr>"; }).join("") + "</table>"
         : '<p class="muted">No stretch resolved' + (m.unmapped.length ? " (unmapped: " + esc(m.unmapped.join(", ")) + ")" : "") + ".</p>") + "</div>"; }).join("") ||
-    '<p class="muted">The model found no road-status claims in this text.</p>';
+    '<p class="muted">No road-status claims in this draft.</p>';
   document.getElementById("rejs").textContent = r.rejected.length + " mention(s) rejected by evidence checks";
   document.getElementById("rej").innerHTML = r.rejected.map(function(x){ return "<p><b>" + esc(x.reason) + "</b> " + esc(x.detail) + "</p>"; }).join("");
   document.getElementById("approve").disabled = r.status !== "draft"; }
@@ -84,11 +99,38 @@ document.getElementById("approve").onclick = function(){ var ids = [].map.call(d
   call("/approve", {publish_id: cur.publish_id, claim_ids: ids}).then(function(r){ var m = document.getElementById("m2");
     m.className = "ok"; m.textContent = "Published " + r.events + " event(s)."; cur.status = "published"; document.getElementById("approve").disabled = true; pubs(); }, err2); };
 function pubs(){ if(!tok.value) return; call("/publishes").then(function(list){
-  document.getElementById("pubs").innerHTML = list.length ? "<table><tr><th>publish</th><th>advisory</th><th>status</th><th>events</th><th></th></tr>" + list.map(function(p){
-    return "<tr><td><a href='#' data-p='" + esc(p.publish_id) + "' class='op'>" + esc(p.publish_id) + "</a></td><td>" + esc(p.advisory_id) + "</td><td>" + esc(p.status) +
+  document.getElementById("pubs").innerHTML = list.length ? "<table><tr><th>publish</th><th>advisory</th><th>method</th><th>status</th><th>events</th><th></th></tr>" + list.map(function(p){
+    return "<tr><td><a href='#' data-p='" + esc(p.publish_id) + "' class='op'>" + esc(p.publish_id) + "</a></td><td>" + esc(p.advisory_id) + "</td><td>" + esc(p.method || "") + "</td><td>" + esc(p.status) +
       "</td><td>" + (p.event_count == null ? "" : p.event_count) + "</td><td>" + (p.status === "published" ? "<button data-r='" + esc(p.publish_id) + "' class='rt'>Retract</button>" : "") + "</td></tr>"; }).join("") + "</table>" : "No publishes yet.";
   [].forEach.call(document.querySelectorAll(".op"), function(a){ a.onclick = function(ev){ ev.preventDefault(); call("/review?publish_id=" + a.dataset.p).then(show, err2); }; });
   [].forEach.call(document.querySelectorAll(".rt"), function(b){ b.onclick = function(){ var why = prompt("Reason for retraction?"); if(why === null) return;
     call("/retract", {publish_id: b.dataset.r, reason: why}).then(pubs, err2); }; }); }, function(e){ document.getElementById("pubs").textContent = e.message; }); }
 pubs();
+var mentries = [];
+function m3(cls, t){ var m = document.getElementById("m3"); m.className = cls; m.textContent = t; }
+function network(){ call("/network").then(function(list){ document.getElementById("medges").innerHTML = list.map(function(r){
+  return '<option value="' + esc(r.edge_id) + '">' + esc(r.road) + " · " + esc(r.edge) + "</option>"; }).join(""); }, function(){}); }
+function mrender(){ document.getElementById("mlist").innerHTML = mentries.map(function(x, i){
+  return "<li>" + esc(x.status) + " · " + esc(x.edge_ids.join(", ")) + (x.restriction && x.restriction.vehicle ? " · " + esc(x.restriction.vehicle) : "") +
+    '<div class="ev">' + esc(x.evidence) + '</div><button data-i="' + i + '" class="mdel">Remove</button></li>'; }).join("");
+  [].forEach.call(document.querySelectorAll(".mdel"), function(b){ b.onclick = function(){ mentries.splice(+b.dataset.i, 1); mrender(); }; }); }
+document.getElementById("madd").onclick = function(){
+  var edges = [].map.call(document.getElementById("medges").selectedOptions, function(o){ return o.value; });
+  var ev = document.getElementById("mev").value.trim();
+  if(!edges.length || !ev){ m3("err", "Choose stretches and paste the evidence sentence."); return; }
+  var r = {vehicle: document.getElementById("mveh").value || null, one_way: document.getElementById("m1w").checked || null,
+           other: document.getElementById("moth").value.trim() || null};
+  mentries.push({edge_ids: edges, status: document.getElementById("mst").value, evidence: ev,
+    restriction: (r.vehicle || r.one_way || r.other) ? r : null, time_window: document.getElementById("mtw").value.trim() || null,
+    time_text: document.getElementById("mtt").value.trim() || null, duration_text: document.getElementById("mdur").value.trim() || null});
+  document.getElementById("mev").value = ""; m3("muted", mentries.length + " entr" + (mentries.length === 1 ? "y" : "ies") + " ready"); mrender(); };
+document.getElementById("mgo").onclick = function(){
+  if(!mentries.length){ m3("err", "Add at least one entry."); return; }
+  var id = document.getElementById("maid").value.trim(), pat = document.getElementById("pat").value, body = {entries: mentries};
+  if(id) body.advisory_id = id; else body.advisory = {publisher: document.getElementById("pub").value, source_type: document.getElementById("st").value,
+    published_at: pat ? pat + ":00+05:30" : "", language: document.getElementById("lang").value,
+    source_url: document.getElementById("url").value, raw_text: document.getElementById("raw").value};
+  m3("muted", "Checking…");
+  call("/manual", body).then(function(r){ m3("ok", "Draft created: review below, then approve."); mentries = []; mrender(); show(r); pubs(); }, function(e){ m3("err", e.message); }); };
+network();
 </script></body></html>

@@ -40,6 +40,15 @@ def strip_html(rows: list[dict[str, Any]]) -> str:
     return "\n".join(out)
 
 
+def method_label(method: str) -> str:
+    """How the claim was taken from the advisory, in plain words for guests."""
+    if method.startswith("manual"):
+        return "Entered by the operator from the advisory" + (" (prepared from human labels)" if "labels" in method else "")
+    if method.startswith("model:"):
+        return f"Read by a model ({method.split(':', 1)[1]}), checked against the advisory text"
+    return ""
+
+
 def history_html(entries: list[dict[str, Any]]) -> str:
     if not entries:
         return '<div class="h">No reports for this stretch yet.</div>'
@@ -48,7 +57,8 @@ def history_html(entries: list[dict[str, Any]]) -> str:
         cls = ' class="x"' if h["retracted"] else ""
         tag = " · retracted" if h["retracted"] else (" · inferred" if h["inferred"] else "")
         items.append(f'<li><span{cls}>{e(h["line"])}</span>{tag}'
-                     f'<q lang="und">Source text: {e(h["evidence"])}</q></li>')
+                     f'<q lang="und">Source text: {e(h["evidence"])}</q>'
+                     f'<small class="m">{e(method_label(h.get("method", "")))}</small></li>')
     return f'<div class="h"><ol>{"".join(items)}</ol></div>'
 
 

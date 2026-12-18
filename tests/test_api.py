@@ -234,7 +234,7 @@ def test_every_request_logs_one_json_line(svc, capsys):
 
 
 def test_unexpected_errors_are_logged_and_re_raised(svc, capsys):
-    svc.guest_rows = lambda as_of=None: 1 / 0
+    svc.guest_rows = lambda *args, **kwargs: 1 / 0
     with pytest.raises(ZeroDivisionError):
         handle(_event("GET", "/api/state"), svc, TOKEN)
     assert "ZeroDivisionError" in json.loads(capsys.readouterr().out.strip().splitlines()[-1])["error"]

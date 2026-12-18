@@ -17,7 +17,8 @@ from src.common.models import Advisory
 from src.extract.schema import Mention
 from src.resolve.aliases import AliasTable, LearnedAlias, build_alias_table
 from src.resolve.network import Network
-from src.resolve.resolve import Resolution, resolve_mention
+from src.api.manual import ManualEntryError, build_manual
+from src.resolve.resolve import EdgeClaim, Resolution, resolve_mention
 from src.state.display import describe, fmt_time, headline
 from src.state.events import Event, Retraction, events_from_resolution
 from src.state.fold import history, state_at
@@ -63,6 +64,19 @@ def claim_key(e: Event) -> tuple:
             e.reported_at.isoformat(), e.evidence, e.inferred)
 
 
+SMOKE_PREFIX = "smoke_"  # advisories for the live smoke test: their events never reach guest views
+
+
+def is_test_event(e: Event) -> bool:
+    """Events of smoke-test advisories live under a separate key and are folded only on request."""
+    return e.advisory_id.startswith(SMOKE_PREFIX)
+
+
+def publish_method(publish: dict[str, Any]) -> str:
+    """How a publish's claims were made: manual, or model:<model id>."""
+    return publish.get("method") or f"model:{publish['run'].get('model') or 'unknown'}"
+
+
 def make_publish_id(advisory_id: str, created_at: datetime) -> str:
     return "pub_" + hashlib.sha256(f"{advisory_id}|{created_at.isoformat()}".encode()).hexdigest()[:12]
 
@@ -79,8 +93,12 @@ class Service:
     def aliases(self) -> AliasTable:
         return build_alias_table(self.network, self.alias_data, self.store.aliases())
 
-    def current(self, as_of: Optional[datetime] = None) -> dict[str, Any]:
-        return state_at(self.store.events(), self.store.retractions(), self.network.edges,
+    def events(self, test: bool = False) -> list[Event]:
+        """The event log; smoke-test events are a separate set, never mixed into guest views."""
+        return [e for e in self.store.events() if is_test_event(e) == test]
+
+    def current(self, as_of: Optional[datetime] = None, test: bool = False) -> dict[str, Any]:
+        return state_at(self.events(test), self.store.retractions(), self.network.edges,
                         as_of or self.clock(), self.rules)
 
     # --- operator ---------------------------------------------------------------------------
@@ -99,13 +117,47 @@ class Service:
         self.store.put_publish(publish)
         return publish
 
+    def draft_manual(self, advisory: Advisory, entries: list[dict[str, Any]],
+                     method: str = "manual") -> dict[str, Any]:
+        """Tier 1: a draft publish from hand-entered claims, checked like model mentions. No model call.
+
+        Raises ManualEntryError (a ValueError) naming the entry and the failed check.
+        """
+        if not entries:
+            raise ManualEntryError("add at least one entry")
+        items, aliases = [], self.aliases()
+        for n, entry in enumerate(entries, 1):
+            try:
+                claim = build_manual(entry, advisory.raw_text, self.network, aliases)
+            except ManualEntryError as e:
+                raise ManualEntryError(f"entry {n}: {e}") from e
+            v = claim.validated
+            items.append({"flags": list(v.flags), "highlights": [list(h) for h in v.highlights],
+                          **v.mention.model_dump(by_alias=True),
+                          "manual": {"edge_ids": list(claim.edge_ids), "status": claim.status,
+                                     "restriction": claim.restriction, "time_window": claim.time_window}})
+        created = self.clock()
+        advisory_dict = advisory.model_dump(mode="json")
+        self.store.put_advisory(advisory_dict)
+        publish = {"publish_id": make_publish_id(advisory.id, created), "advisory_id": advisory.id,
+                   "advisory": advisory_dict, "method": method, "status": "draft", "created_at": created.isoformat(),
+                   "run": {"model": None, "accepted": items, "rejected": []}}
+        self.store.put_publish(publish)
+        return publish
+
     def _resolved(self, publish: dict[str, Any]) -> list[tuple[dict[str, Any], Mention, Resolution]]:
         aliases = self.aliases()
         out = []
         for item in publish["run"]["accepted"]:
-            fields = {k: v for k, v in item.items() if k not in ("flags", "highlights")}
+            fields = {k: v for k, v in item.items() if k not in ("flags", "highlights", "manual")}
             mention = Mention.model_validate(fields)
-            out.append((item, mention, resolve_mention(mention, self.network, aliases)))
+            manual = item.get("manual")
+            if manual:  # the operator chose the stretches: no resolver, no inference
+                res = Resolution(tuple(EdgeClaim(e, manual["status"], manual["restriction"], manual["time_window"])
+                                       for e in manual["edge_ids"]))
+            else:
+                res = resolve_mention(mention, self.network, aliases)
+            out.append((item, mention, res))
         return out
 
     def review(self, publish_id: str) -> dict[str, Any]:
@@ -120,7 +172,7 @@ class Service:
             preview = {(e.edge_id, e.inferred): e for e in events_from_resolution(
                 res, mention, advisory_id=advisory.id, source_type=advisory.source_type,
                 published_at=advisory.published_at, publish_id=publish_id, recorded_at=self.clock(),
-                publisher=advisory.publisher, mention_flags=tuple(item["flags"]))}
+                publisher=advisory.publisher, mention_flags=tuple(item["flags"]), method=publish_method(publish))}
             for c in res.claims:
                 cur = state[c.edge_id]
                 proposed = preview[(c.edge_id, c.inferred)]
@@ -138,6 +190,7 @@ class Service:
         return {"publish_id": publish_id, "status": publish["status"], "advisory": publish["advisory"],
                 "mentions": mentions, "unmapped": sorted(unmapped),
                 "rejected": publish["run"]["rejected"], "model": publish["run"].get("model"),
+                "method": publish_method(publish),
                 "places": sorted(set(self.network.nodes) | set(self.network.features))}
 
     def add_alias(self, spelling: str, target_id: str, added_by: str = "operator") -> None:
@@ -158,7 +211,8 @@ class Service:
                 events += events_from_resolution(
                     Resolution(keep, res.unmapped, res.flags), mention, advisory_id=advisory.id,
                     source_type=advisory.source_type, published_at=advisory.published_at, publish_id=publish_id,
-                    recorded_at=recorded, publisher=advisory.publisher, mention_flags=tuple(item["flags"]))
+                    recorded_at=recorded, publisher=advisory.publisher, mention_flags=tuple(item["flags"]),
+                    method=publish_method(publish))
         # Idempotent: a claim already live from an earlier publish of the same advisory is not written again
         # (same advisory approved twice = no duplicate events). Claims from retracted publishes don't count.
         retracted = {r.publish_id for r in self.store.retractions()}
@@ -179,7 +233,7 @@ class Service:
         return r
 
     def publishes(self) -> list[dict[str, Any]]:
-        rows = [{k: p.get(k) for k in ("publish_id", "advisory_id", "status", "created_at", "published_at", "event_count")}
+        rows = [{k: p.get(k) for k in ("publish_id", "advisory_id", "status", "method", "created_at", "published_at", "event_count")}
                 for p in self.store.list_publishes()]
         return sorted(rows, key=lambda r: r["created_at"] or "", reverse=True)
 
@@ -191,8 +245,8 @@ class Service:
 
     # --- guest ------------------------------------------------------------------------------
 
-    def guest_rows(self, as_of: Optional[datetime] = None) -> list[dict[str, Any]]:
-        state = self.current(as_of)
+    def guest_rows(self, as_of: Optional[datetime] = None, test: bool = False) -> list[dict[str, Any]]:
+        state = self.current(as_of, test)
         rows = []
         for edge_id in self.order:
             s, e = state[edge_id], self.network.edges[edge_id]
@@ -202,13 +256,13 @@ class Service:
                          "inferred": bool(s.event and s.event.inferred)})
         return rows
 
-    def edge_history(self, edge_id: str) -> list[dict[str, Any]]:
+    def edge_history(self, edge_id: str, test: bool = False) -> list[dict[str, Any]]:
         if edge_id not in self.network.edges:
             raise KeyError(edge_id)
         return [{"when": fmt_time(h.event.reported_at), "status": h.event.status, "line": headline(h.event),
                  "evidence": h.event.evidence, "publisher": h.event.publisher, "advisory_id": h.event.advisory_id,
-                 "inferred": h.event.inferred, "retracted": h.retracted}
-                for h in reversed(history(self.store.events(), self.store.retractions(), edge_id))]
+                 "inferred": h.event.inferred, "retracted": h.retracted, "method": h.event.method}
+                for h in reversed(history(self.events(test), self.store.retractions(), edge_id))]
 
     def time_range(self) -> Optional[tuple[str, str]]:
         events = self.store.events()

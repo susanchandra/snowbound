@@ -37,6 +37,39 @@ def check(ok: bool, what: str) -> None:
         raise SystemExit(1)
 
 
+SMOKE_TEXT = "SYNTHETIC SMOKE TEST, NOT A REAL ADVISORY.\nSissu to Tandi closed due to snowfall (smoke test)."
+
+
+def manual_path(base: str, tok: str) -> None:
+    """Tier 1 end to end on the live app with a SYNTHETIC smoke_ advisory: its events are a separate set
+    (folded only with ?test=1), so the guest page never shows them; retracted at the end."""
+    from datetime import datetime, timezone
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    guest_before = req(base, "/api/state")
+    adv = {"id": f"smoke_{stamp}", "publisher": "Snowbound smoke test", "source_type": "district_admin",
+           "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "language": "en",
+           "raw_text": SMOKE_TEXT}
+    entry = {"edge_ids": ["SISSU__TANDI"], "status": "CLOSED", "evidence": "Sissu to Tandi closed due to snowfall (smoke test)."}
+    try:
+        req(base, "/api/manual", {"advisory": adv, "entries": [dict(entry, evidence="closed due to snowfall")]}, tok)
+        check(False, "manual entry refuses a fragment")
+    except urllib.error.HTTPError as e:
+        check(e.code == 400 and "partial_sentence" in e.read().decode(), "manual entry refuses a fragment (400 partial_sentence)")
+    review = req(base, "/api/manual", {"advisory": adv, "entries": [entry]}, tok)
+    ids = [c["claim_id"] for m in review["mentions"] for c in m["claims"]]
+    check(review["method"] == "manual" and len(ids) == 1, f"manual draft {review['publish_id']}")
+    check(req(base, "/api/approve", {"publish_id": review["publish_id"], "claim_ids": ids}, tok)["events"] == 1,
+          "manual publish wrote 1 event")
+    test_state = {r["edge_id"]: r for r in req(base, "/api/state?test=1")}
+    check(test_state["SISSU__TANDI"]["status"] == "CLOSED", f"test state: {test_state['SISSU__TANDI']['line']}")
+    check(req(base, "/api/state") == guest_before, "guest state unchanged by the smoke entry")
+    check("Entered by the operator" in req(base, "/api/history?edge=SISSU__TANDI&test=1", raw=True), "history shows the method")
+    req(base, "/api/retract", {"publish_id": review["publish_id"], "reason": "smoke test"}, tok)
+    after = {r["edge_id"]: r for r in req(base, "/api/state?test=1")}
+    check(after["SISSU__TANDI"]["status"] == "UNKNOWN", "smoke entry retracted")
+    print("MANUAL PATH OK")
+
+
 def main(base: str, advisory_id: str) -> None:
     tok = token()
     page = req(base, "/", raw=True)
@@ -46,6 +79,7 @@ def main(base: str, advisory_id: str) -> None:
         check(False, "operator route refuses a wrong token")
     except urllib.error.HTTPError as e:
         check(e.code == 401, "operator route refuses a wrong token")
+    manual_path(base, tok)
     try:
         review = req(base, "/api/draft", {"advisory_id": advisory_id}, tok)
     except urllib.error.HTTPError as e:

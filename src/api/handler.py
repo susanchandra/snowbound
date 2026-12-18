@@ -23,7 +23,7 @@ from typing import Any, Callable, Optional
 from urllib.parse import parse_qs
 
 from src.api.pages import guest_page, history_html, operator_page, strip_html
-from src.api.service import Service
+from src.api.service import SMOKE_PREFIX, Service, edge_label
 from src.common.models import Advisory
 from src.extract.parse import ExtractionError
 from src.resolve.network import load_network
@@ -101,11 +101,15 @@ def route(service: Service, method: str, path: str, query: dict[str, str], heade
         return 200, "text/html", operator_page()
     if method == "GET" and path == "/api/strip":
         return 200, "text/html", strip_html(service.guest_rows(parse_as_of(query)))
+    test = query.get("test") == "1"  # smoke-test events: a separate set, never in the guest page itself
     if method == "GET" and path == "/api/state":
-        return 200, "application/json", service.guest_rows(parse_as_of(query))
+        return 200, "application/json", service.guest_rows(parse_as_of(query), test)
+    if method == "GET" and path == "/api/network":
+        return 200, "application/json", [{"edge_id": i, "edge": edge_label(service.network, i),
+                                          "road": service.network.edges[i].road} for i in service.order]
     if method == "GET" and path == "/api/history":
         try:
-            return 200, "text/html", history_html(service.edge_history(query.get("edge", "")))
+            return 200, "text/html", history_html(service.edge_history(query.get("edge", ""), test))
         except KeyError:
             raise HttpError(404, "unknown edge")
     if not path.startswith("/api/"):
@@ -126,6 +130,17 @@ def route(service: Service, method: str, path: str, query: dict[str, str], heade
                 # Contingency A: Bedrock unavailable -> a clear message, nothing saved, guest page unaffected.
                 raise HttpError(503, "Model unavailable, so this advisory could not be read. Nothing was saved, and "
                                      f"the guest page is unchanged. Try again later. ({e})")
+            return 200, "application/json", service.review(draft["publish_id"])
+        if method == "POST" and path == "/api/manual":
+            # Tier 1: no model. Same evidence checks; ValueError -> 400 with the failed check.
+            if body.get("advisory_id"):
+                advisory = load_known_advisory(service, body["advisory_id"])
+                if advisory.review_status not in ("confirmed", "double_verified") and not advisory.id.startswith(SMOKE_PREFIX):
+                    raise HttpError(400, f"advisory {advisory.id} is not confirmed yet ({advisory.review_status})")
+            else:
+                advisory = advisory_from_paste(body.get("advisory") or {})
+            method_name = "manual (prepared from human labels)" if body.get("from_labels") else "manual"
+            draft = service.draft_manual(advisory, body.get("entries") or [], method_name)
             return 200, "application/json", service.review(draft["publish_id"])
         if method == "GET" and path == "/api/review":
             return 200, "application/json", service.review(query.get("publish_id", ""))

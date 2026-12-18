@@ -218,7 +218,8 @@ def call_local(advisory: Advisory, model: str, region: str) -> ModelCall:
 
     host = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
     local = OllamaModel(host, model_id=model.removeprefix(LOCAL_PREFIX), keep_alive="10m", max_tokens=4000,
-                        options={"num_ctx": 8192}, additional_args={"think": False})
+                        options={"num_ctx": 8192},
+                        additional_args={"think": os.environ.get("SNOWBOUND_LOCAL_THINK", "0") == "1"})
     prompt = [{"role": "user", "content": [{"text": advisory_message(advisory)}]}]
 
     async def run() -> ExtractionResult:
