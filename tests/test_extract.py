@@ -109,3 +109,81 @@ def test_cli_skips_pending_advisories_unless_asked(tmp_path, capsys):
     assert "review_status=pending_human" in capsys.readouterr().out and not list(out.glob("*.json"))
     assert extract.main(args + ["--include-pending"]) == 0
     assert len(list(out.glob("*.json"))) == 1
+
+
+# --- cache and fallback (no AWS: call_one is replaced) -----------------------------------------
+
+def _advisory():
+    return extract.load_advisory(ADVISORY)
+
+
+def test_same_request_is_never_sent_twice(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(advisory, model, region):
+        calls.append(model)
+        return extract.ModelCall('{"mentions": []}', model, {"input_tokens": 3, "output_tokens": 2})
+
+    monkeypatch.setattr(extract, "call_one", fake)
+    monkeypatch.delenv("SNOWBOUND_MODEL_ID", raising=False)
+    first = extract.call_model(_advisory(), cache_dir=tmp_path)
+    second = extract.call_model(_advisory(), cache_dir=tmp_path)
+    assert calls == [extract.DEFAULT_MODEL]
+    assert not first.cached and second.cached and second.raw_text == first.raw_text
+
+
+def test_falls_back_when_main_model_is_refused(tmp_path, monkeypatch):
+    def fake(advisory, model, region):
+        if model == "main":
+            raise extract.ModelAccessError("no access")
+        return extract.ModelCall('{"mentions": []}', model, {})
+
+    monkeypatch.setattr(extract, "call_one", fake)
+    monkeypatch.setenv("SNOWBOUND_MODEL_ID", "main")
+    monkeypatch.setenv("SNOWBOUND_FALLBACK_MODEL_ID", "backup")
+    assert extract.call_model(_advisory(), cache_dir=tmp_path).model == "backup"
+
+
+def test_no_fallback_for_other_errors(tmp_path, monkeypatch):
+    def fake(advisory, model, region):
+        raise extract.ExtractionError("cut off")
+
+    monkeypatch.setattr(extract, "call_one", fake)
+    monkeypatch.setenv("SNOWBOUND_MODEL_ID", "main")
+    with pytest.raises(extract.ExtractionError, match="cut off"):
+        extract.call_model(_advisory(), cache_dir=tmp_path)
+
+
+def test_fallback_can_be_disabled(tmp_path, monkeypatch):
+    def fake(advisory, model, region):
+        raise extract.ModelAccessError("no access")
+
+    monkeypatch.setattr(extract, "call_one", fake)
+    monkeypatch.setenv("SNOWBOUND_MODEL_ID", "main")
+    monkeypatch.setenv("SNOWBOUND_FALLBACK_MODEL_ID", "")
+    with pytest.raises(extract.ModelAccessError):
+        extract.call_model(_advisory(), cache_dir=tmp_path)
+
+
+def test_cache_key_changes_with_model_and_text():
+    a = _advisory()
+    assert extract.request_key("m1", a) != extract.request_key("m2", a)
+    assert extract.request_key("m1", a) != extract.request_key("m1", a.model_copy(update={"raw_text": "x" * 20}))
+
+
+@pytest.mark.parametrize("text, expected", [
+    ('{"mentions": []}', '{"mentions": []}'),
+    ('```json\n{"mentions": []}\n```', '{"mentions": []}'),
+    ('```\n{"mentions": []}```', '{"mentions": []}'),
+])
+def test_strip_code_fence(text, expected):
+    assert extract.strip_code_fence(text) == expected
+
+
+def test_nova_ids_route_to_converse(monkeypatch):
+    seen = []
+    monkeypatch.setattr(extract, "call_nova", lambda a, m, r: seen.append(("nova", m)))
+    monkeypatch.setattr(extract, "call_claude", lambda a, m, r: seen.append(("claude", m)))
+    for model in ("apac.amazon.nova-lite-v1:0", "amazon.nova-lite-v1:0", "anthropic.claude-haiku-5-5"):
+        extract.call_one(_advisory(), model, "ap-south-1")
+    assert [k for k, _ in seen] == ["nova", "nova", "claude"]

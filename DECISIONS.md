@@ -48,3 +48,18 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
   it is an excerpt and must be checked word by word. Rejected: rewriting news summaries.
 - **News-quoted official text stays in data/advisories_local/ (gitignored)**; the public repo gets only
   official wording plus URLs/metadata for news items. Copyright.
+
+## Dec 18
+
+- **Downloaded the 4 district PDFs to data/raw/ (owner-approved), with sidecar JSON (URL, listing page,
+  download time, sha256).** All are scanned images with no text layer. Re-checking the transcripts at
+  200 dpi found 3 small errors (two added full stops, one Hindi verb form). All fixed and noted per file.
+- **Check page = static HTML (scripts/check_page.py), confirm = scripts/confirm.py.** No server needed;
+  word-level diff appears automatically once a model transcript exists. Rejected: a local web app.
+- **Response cache keyed on sha256(model, system prompt, user message, output schema).** Same input is
+  never sent twice; cached calls are not logged as cost. Rejected: caching by advisory id (stale after edits).
+- **Fallback model: Amazon Nova Lite (`apac.amazon.nova-lite-v1:0`) via the Converse API, used only when
+  Bedrock refuses the main model (access errors).** Owner-requested. Nova gets the JSON schema in the
+  system prompt; its output goes through the same parser and evidence validation. Other errors (cut-off,
+  refusal, timeout) do not trigger fallback, so a bad answer is never silently swapped. Model ID unverified.
+- **PyMuPDF added for rendering PDFs (data prep only).** Rejected: pdf2image (needs Poppler on Windows).

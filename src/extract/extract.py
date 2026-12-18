@@ -10,17 +10,23 @@ or out/extract/raw/<id>.json, which every live run saves.
 Environment:
     AWS_REGION                     default ap-south-1
     SNOWBOUND_MODEL_ID             default anthropic.claude-haiku-5-5
+    SNOWBOUND_FALLBACK_MODEL_ID    default apac.amazon.nova-lite-v1:0; used only if Bedrock refuses
+                                   the main model (access not granted). Set to "" to disable.
     SNOWBOUND_EFFORT               default medium (low | medium | high)
     SNOWBOUND_PRICE_INPUT_PER_MTOK, SNOWBOUND_PRICE_OUTPUT_PER_MTOK
                                    USD per million tokens from the Bedrock pricing page; if unset the
                                    call log records tokens only and cost_usd is null.
 AWS credentials come from the normal AWS chain (profile, env vars) or AWS_BEARER_TOKEN_BEDROCK.
 
+Every response is cached in out/extract/cache/<sha256 of model+prompt+text>.json; the same input is
+never sent twice (delete the cache file to force a new call).
+
 No temperature is sent: Claude Haiku 5.5 rejects non-default sampling values with a 400.
 Repeatability comes from structured outputs plus the deterministic validation that follows.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -37,6 +43,7 @@ from src.extract.validate import Rejection, ValidatedMention, validate_mentions
 
 DEFAULT_REGION = "ap-south-1"
 DEFAULT_MODEL = "anthropic.claude-haiku-5-5"
+DEFAULT_FALLBACK_MODEL = "apac.amazon.nova-lite-v1:0"
 TIMEOUT_SECONDS = 60.0
 MAX_RETRIES = 1  # the SDK retries once with exponential backoff on timeouts, 429 and 5xx
 OUT_DIR = Path("out/extract")
@@ -49,6 +56,7 @@ class ModelCall:
     raw_text: str
     model: str
     usage: dict[str, int] = field(default_factory=dict)
+    cached: bool = False
 
 
 @dataclass
@@ -99,25 +107,41 @@ def response_text(response: Any) -> str:
     return "".join(block.text for block in response.content if block.type == "text")
 
 
-def call_model(advisory: Advisory) -> ModelCall:
-    """Ask the model for mentions. Raises ExtractionError with a clear message on failure."""
+class ModelAccessError(ExtractionError):
+    """Bedrock refused the model itself (access not granted, wrong ID), as opposed to a bad answer."""
+
+
+def advisory_message(advisory: Advisory) -> str:
+    """The user turn for this advisory."""
+    return user_message(advisory.raw_text, advisory.published_at.isoformat(), advisory.publisher)
+
+
+def request_key(model: str, advisory: Advisory) -> str:
+    """Hash of everything that determines the model's input; the cache key."""
+    payload = json.dumps([model, SYSTEM_PROMPT, advisory_message(advisory),
+                          ExtractionResult.model_json_schema()], ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def call_claude(advisory: Advisory, model: str, region: str) -> ModelCall:
+    """Claude on Bedrock with structured output. Raises ExtractionError with a clear message."""
+    import anthropic
     from anthropic import AnthropicBedrockMantle  # imported here so tests and dry runs need no AWS
 
-    model = os.environ.get("SNOWBOUND_MODEL_ID", DEFAULT_MODEL)
-    region = os.environ.get("AWS_REGION", DEFAULT_REGION)
     try:
         client = AnthropicBedrockMantle(aws_region=region, timeout=TIMEOUT_SECONDS, max_retries=MAX_RETRIES)
         response = client.messages.parse(
             model=model,
             max_tokens=16000,
             system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": user_message(
-                advisory.raw_text, advisory.published_at.isoformat(), advisory.publisher)}],
+            messages=[{"role": "user", "content": advisory_message(advisory)}],
             output_config={"effort": os.environ.get("SNOWBOUND_EFFORT", "medium")},
             output_format=ExtractionResult,
         )
     except Exception as exc:
         message = access_error_message(exc, model, region)
+        if message and isinstance(exc, (anthropic.PermissionDeniedError, anthropic.NotFoundError)):
+            raise ModelAccessError(message) from exc
         if message:
             raise ExtractionError(message) from exc
         raise
@@ -127,6 +151,98 @@ def call_model(advisory: Advisory) -> ModelCall:
         raise ExtractionError("model output was cut off at max_tokens")
     usage = {"input_tokens": response.usage.input_tokens, "output_tokens": response.usage.output_tokens}
     return ModelCall(response_text(response), model, usage)
+
+
+def nova_system_prompt() -> str:
+    """Nova has no structured-output helper here: append the JSON schema and ask for JSON only."""
+    schema = json.dumps(ExtractionResult.model_json_schema(by_alias=True), ensure_ascii=False)
+    return (f"{SYSTEM_PROMPT}\n\nReply with one JSON object and nothing else, matching this JSON "
+            f"schema exactly:\n{schema}")
+
+
+def call_nova(advisory: Advisory, model: str, region: str) -> ModelCall:
+    """Amazon Nova via the Bedrock Converse API. Its JSON is parsed and validated like Claude's."""
+    import boto3
+    from botocore.config import Config
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    client = boto3.client("bedrock-runtime", region_name=region, config=Config(
+        read_timeout=TIMEOUT_SECONDS, retries={"max_attempts": MAX_RETRIES + 1, "mode": "standard"}))
+    try:
+        response = client.converse(
+            modelId=model,
+            system=[{"text": nova_system_prompt()}],
+            messages=[{"role": "user", "content": [{"text": advisory_message(advisory)}]}],
+            inferenceConfig={"maxTokens": 8000},
+        )
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "")
+        raise ExtractionError(f"Bedrock refused '{model}' in {region}: {code}. Check Model access.") from exc
+    except BotoCoreError as exc:
+        raise ExtractionError(f"Bedrock call to '{model}' failed: {exc}") from exc
+    if response.get("stopReason") == "max_tokens":
+        raise ExtractionError("model output was cut off at max_tokens")
+    text = "".join(part.get("text", "") for part in response["output"]["message"]["content"])
+    usage = response.get("usage", {})
+    return ModelCall(strip_code_fence(text), model,
+                     {"input_tokens": usage.get("inputTokens", 0), "output_tokens": usage.get("outputTokens", 0)})
+
+
+def strip_code_fence(text: str) -> str:
+    """Remove a ```json ... ``` wrapper if the model added one."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[1] if "\n" in t else ""
+        t = t.rsplit("```", 1)[0]
+    return t.strip()
+
+
+def call_one(advisory: Advisory, model: str, region: str) -> ModelCall:
+    """Route to the right API for the model ID."""
+    if model.startswith("amazon.nova") or ".amazon.nova" in model:
+        return call_nova(advisory, model, region)
+    return call_claude(advisory, model, region)
+
+
+def call_model(advisory: Advisory, cache_dir: Optional[Path] = None) -> ModelCall:
+    """Main model, or the fallback if Bedrock refuses the main model. Cached by request hash."""
+    region = os.environ.get("AWS_REGION", DEFAULT_REGION)
+    models = [os.environ.get("SNOWBOUND_MODEL_ID", DEFAULT_MODEL)]
+    fallback = os.environ.get("SNOWBOUND_FALLBACK_MODEL_ID", DEFAULT_FALLBACK_MODEL)
+    if fallback:
+        models.append(fallback)
+    for model in models:
+        cached = read_cache(cache_dir, request_key(model, advisory))
+        if cached:
+            return cached
+    for i, model in enumerate(models):
+        try:
+            call = call_one(advisory, model, region)
+        except ModelAccessError as exc:
+            if i + 1 < len(models):
+                print(f"!! {exc}\n   falling back to {models[i + 1]}", file=sys.stderr)
+                continue
+            raise
+        write_cache(cache_dir, request_key(model, advisory), call)
+        return call
+    raise ExtractionError("no model configured")
+
+
+def read_cache(cache_dir: Optional[Path], key: str) -> Optional[ModelCall]:
+    """A cached response for this request, if any."""
+    path = cache_dir / f"{key}.json" if cache_dir else None
+    if not path or not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return ModelCall(data["raw_text"], data["model"], data["usage"], cached=True)
+
+
+def write_cache(cache_dir: Optional[Path], key: str, call: ModelCall) -> None:
+    """Store a response so the same request is never sent again."""
+    if cache_dir:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        (cache_dir / f"{key}.json").write_text(json.dumps(
+            {"model": call.model, "usage": call.usage, "raw_text": call.raw_text}, ensure_ascii=False), encoding="utf-8")
 
 
 # --- cost log ------------------------------------------------------------------------------
@@ -164,11 +280,12 @@ def run_from_text(advisory: Advisory, call: ModelCall, dry_run: bool) -> Extract
 
 def extract_live(advisory: Advisory, out_dir: Path) -> ExtractionRun:
     """Call the model, save the raw response for replay, log tokens, validate."""
-    call = call_model(advisory)
+    call = call_model(advisory, cache_dir=out_dir / "cache")
     raw_dir = out_dir / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
     (raw_dir / f"{advisory.id}.json").write_text(call.raw_text, encoding="utf-8")
-    log_call(advisory.id, call, out_dir)
+    if not call.cached:
+        log_call(advisory.id, call, out_dir)
     return run_from_text(advisory, call, dry_run=False)
 
 
