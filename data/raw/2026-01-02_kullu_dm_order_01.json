@@ -1,0 +1,12 @@
+{
+  "file": "2026-01-02_kullu_dm_order_01.pdf",
+  "source_url": "https://cdn.s3waas.gov.in/s368d30a9594728bc39aa24be94b319d21/uploads/2026/01/17676864856061.pdf",
+  "archived_url": "https://web.archive.org/web/20260106170207id_/https://cdn.s3waas.gov.in/s368d30a9594728bc39aa24be94b319d21/uploads/2026/01/17676864856061.pdf",
+  "listed_on": "Wayback Machine CDX index of the Kullu district CDN (capture 20260106)",
+  "listed_title": null,
+  "downloaded_at": "2026-12-18T07:34:57+00:00",
+  "bytes": 10235904,
+  "sha256": "8668f65b0cfc9d08703caf13e1acb5e8b06b35e513baefda873bb881c945b30c",
+  "committed": false,
+  "note": "PDF is 10 MB, over the 1 MB commit limit; re-download from archived_url and check sha256."
+}

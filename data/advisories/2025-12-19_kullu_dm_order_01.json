@@ -1,0 +1,13 @@
+{
+  "id": "2025-12-19_kullu_dm_order_01",
+  "source_type": "district_admin",
+  "publisher": "District Magistrate Kullu",
+  "source_url": "https://cdn.s3waas.gov.in/s368d30a9594728bc39aa24be94b319d21/uploads/2025/12/17661428445353.pdf",
+  "published_at": "2025-12-19T00:00:00+05:30",
+  "language": "en",
+  "raw_text": "OFFICE OF DEPUTY COMMISSIONER-CUM-DISTRICT MAGISTRATE, KULLU (H.P.)\nNo. 6450 /MA Dated: 19-12-2025\n'ORDER'\nIn continuation of this office Order No. 6051–59/MA dated 03-12-2025 and 6282/MA dated 10-12-2025, whereby vehicular movement of 4x4 vehicles towards Rohtang was allowed up to 18-12-2025 and after reviewing the status of the Rohtang Road as well as the recommendations received from the Sub-Divisional Officer (C), Manali, vide his office letter No. 5242/MC dated 18-12-2025, it is hereby ordered that the said permission for traffic movement is extended up to 28-12-2025.\nIt is further ordered that vehicular movement from Gulaba to Rohtang shall be allowed only between 09:30 AM and 12:00 Noon from Gulaba Check Post and vehicles shall return from Marhi Check Post before 03:00PM strictly subject to the same terms and conditions as contained in the earlier orders, which shall continue to remain in force.\nGiven under my hand and seal on this 19th day of December, 2025.",
+  "image_path": "data/raw/2025-12-19_kullu_dm_order_01.pdf",
+  "collected_by": "claude (transcribed for susan)",
+  "notes": "Recovered from the Wayback Machine (Kullu CDN). Transcribed from the page image; '28' and '19th' are handwritten. Date-only: published_at = 00:00 IST, confirm. Hard cases: 4x4 restriction stated in another sentence than the stretch, time window (09:30 AM to 12:00 Noon), return deadline, 'extended up to 28-12-2025'.",
+  "review_status": "pending_human"
+}

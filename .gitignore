@@ -25,3 +25,4 @@ operator_token*
 
 # Copyright: verbatim text copied from news articles stays local (see DECISIONS.md)
 data/advisories_local/
+data/raw/2026-01-02_kullu_dm_order_01.pdf

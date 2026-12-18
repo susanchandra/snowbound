@@ -1,0 +1,13 @@
+{
+  "id": "2024-03-28_kullu_dm_order_01",
+  "source_type": "district_admin",
+  "publisher": "District Magistrate Kullu",
+  "source_url": "https://cdn.s3waas.gov.in/s368d30a9594728bc39aa24be94b319d21/uploads/2024/03/2024033075.pdf",
+  "published_at": "2024-03-28T00:00:00+05:30",
+  "language": "en",
+  "raw_text": "OFFICE THE DISTRICT MAGISTRATE, KULLU (H.P.)\nNo. 1195 /MA/2024 Dated: 28/3/24\nORDER\nWhereas, it has been brought to notice of the undersigned by the Sub Divisional Magistrate, Manali vide letter No. 638/MC, Dated: 26/03/2024 that the Assistant engineer, HPPWD, Manali Division has reported that the deck plates of the suspension bridge at 15 Mile, Manali needs urgent repair/ replacement in view of public safety and thus requested to close the traffic over this bridge w.e.f. 27/03/2024 to 10/04/2024 (15 days) in order to repair the bridge at the earliest. The Sub Divisional Magistrate, Manali has thus recommended and sought closure of the above bridge till 10/04/2024 in view of public safety.\nTherefore, keeping in view the safety of general public and recommendations of the Sub Divisional Magistrate, Manali as well as report of the Assistant Engineer, Manali Division, I, Torul S. Raveesh, I.A.S., District Magistrate, Kullu in exercise of the powers vested in me under section 115 of Motor Vehicle Act, 1988 do hereby order:\n\"No vehicles shall be allowed to move through the 80.00 metres span suspension bridge at 15 Mile, Manali till 10/04/2024.\"\nIssued under my hand and seal on this 28th day of March, 2024.",
+  "image_path": "data/raw/2024-03-28_kullu_dm_order_01.pdf",
+  "collected_by": "claude (transcribed for susan)",
+  "notes": "Recovered from the Wayback Machine (Kullu CDN). Transcribed from the page image. Date-only: published_at = 00:00 IST, confirm. Hard case: a point closure at a place NOT in the network ('15 Mile' bridge) -> expected UNMAPPED, no edge claim; old report.",
+  "review_status": "pending_human"
+}

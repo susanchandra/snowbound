@@ -1,0 +1,13 @@
+{
+  "id": "2026-01-02_kullu_dm_order_01",
+  "source_type": "district_admin",
+  "publisher": "District Magistrate Kullu",
+  "source_url": "https://cdn.s3waas.gov.in/s368d30a9594728bc39aa24be94b319d21/uploads/2026/01/17676864856061.pdf",
+  "published_at": "2026-01-02T00:00:00+05:30",
+  "language": "en",
+  "raw_text": "OFFICE OF DEPUTY COMMISSIONER-CUM-DISTRICT MAGISTRATE, KULLU (H.P.)\nNo. 60 /MA Dated: 02-01-2026\nORDER\nWhereas, vide this office order No. 1343/MA dated 20-04-2025 and subsequent orders, vehicular traffic on the Rohtang Road was allowed and a additional temporary police barrier was established at Marhi.\nAnd Whereas, it has been reported by Sub Divisional Magistrate, Manali District Kullu vide letter No. 26/MC dated 02-01-2026 that the joint inspection of the Palchan to Rohtang Road was conducted on dated 02-01-2026 by Naib Tehsildar (P) Manali along with representative of Police, DTDO and BRO authorities and recommended that the Rohtang road may be closed beyond Gulaba check post for all type of vehicular movement due to snow fall, black icing and sub-zero temperature at different places and also permit to shift the Marhi Police check post to Gulaba.\nNow therefore, keeping in view of above as well as interest of public at large, I Torul S. Raveesh, I.A.S. District Magistrate Kullu, H.P. in exercise of powers vested in me under section 115 of the Motor Vehicle Act, 1988, do hereby order that:\n1. All types of Vehicular movement beyond Gulaba is strictly prohibited.\n2. Traffic shall be allowed only up to Gulaba, in accordance with conditions issued by the Hon’ble NGT from time to time.\n3. The Police Check Post Marhi be shifted to Gulaba.\nIssued under my hand and seal on this 2nd day of January, 2026.",
+  "image_path": "data/raw/2026-01-02_kullu_dm_order_01.pdf",
+  "collected_by": "claude (transcribed for susan)",
+  "notes": "Recovered from the Wayback Machine (Kullu CDN). Transcribed from the page image. Copy list omitted. PDF not committed (10 MB). Date-only: published_at = 00:00 IST, confirm. Hard cases: 'beyond Gulaba' + 'only up to Gulaba' (upto -> inferred closure), a recital recommendation ('may be closed beyond Gulaba check post') next to the order itself.",
+  "review_status": "pending_human"
+}

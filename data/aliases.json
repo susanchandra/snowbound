@@ -19,7 +19,8 @@
   "Marhi": "MARHI",
   "Thirot": "THIROT",
   "Rohtang Pass": "ROHTANG_PASS",
-  "Kuthbihal": "KOKSAR"
+  "Kuthbihal": "KOKSAR",
+  "Marhi Check Post": "MARHI"
  },
  "roads": {
   "NH-003": "NH3",
@@ -147,6 +148,9 @@
   "Khadu Nallah / Kadhu Nullah / Kadu Nullah": "SKTT road place, not found in OSM; seen in 2026-12-01, 07, 08, 16 reports",
   "Kurched / Kurched Bridge (KM 58)": "SKTT road place, not found; seen in 2026-12-01 report",
   "Sansari, Killar, Tindi": "SKTT road endpoints/places named in the road heading; outside the drafted corridor",
-  "Kuthbihal": "Owner decision 18 Dec: aliased to Koksar, the nearest named place on the ATNP–Gramphu road (low confidence; not in OSM, not seen in any advisory)."
+  "Kuthbihal": "Owner decision 18 Dec: aliased to Koksar, the nearest named place on the ATNP–Gramphu road (low confidence; not in OSM, not seen in any advisory).",
+  "Stingri, Commander Nala": "NH-3 places near Keylong (2024-02-09 order); not in the network",
+  "Kukumseri, Lata Thakur memorial ground, SH-26": "Udaipur valley road (2024-02-09 order); outside the network",
+  "15 Mile": "suspension bridge, Manali (2024-03-28 order); not in the network"
  }
 }
