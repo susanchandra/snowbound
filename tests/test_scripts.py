@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from scripts import confirm
 from scripts.check_page import word_diff
 
@@ -119,3 +121,83 @@ def test_label_page_not_blind_marks_rows(tmp_path):
     assert app.drafts() and "Draft by Claude" in app.page()
     aid = next(iter(app.drafts()))
     assert app.save({"advisory_id": aid, "expected": [], "from_draft": True})["blind"] is False
+
+
+# --- transcribe_check: model chain with fallback, model-agnostic cache (no AWS) -------------------
+
+def test_transcribe_falls_back_and_caches(tmp_path, monkeypatch):
+    from scripts import transcribe_check as tc
+    calls = []
+
+    def fake(images, model, region):
+        calls.append(model)
+        if "claude" in model:
+            raise tc.ModelUnavailable(f"{model}: NotFoundError")
+        return f"text by {model}", {"input_tokens": 10, "output_tokens": 5}
+
+    monkeypatch.setattr(tc, "transcribe", fake)
+    monkeypatch.delenv("SNOWBOUND_VISION_MODEL_ID", raising=False)
+    chain, dead = tc.model_chain(), set()
+    text, model, usage = tc.cached_or_call([b"img"], chain, dead, "ap-south-1", tmp_path)
+    assert model == "apac.amazon.nova-pro-v1:0" and text == "text by apac.amazon.nova-pro-v1:0" and usage
+    assert "anthropic.claude-haiku-5-5" in dead
+    # Second time: served from the cache, nothing called, even though Claude comes first in the chain.
+    calls.clear()
+    text2, model2, usage2 = tc.cached_or_call([b"img"], chain, set(), "ap-south-1", tmp_path)
+    assert (text2, model2, usage2, calls) == (text, model, None, [])
+
+
+def test_transcribe_dead_models_are_not_retried_and_none_left_raises(tmp_path, monkeypatch):
+    from scripts import transcribe_check as tc
+    calls = []
+
+    def refuse(images, model, region):
+        calls.append(model)
+        raise tc.ModelUnavailable(model)
+
+    monkeypatch.setattr(tc, "transcribe", refuse)
+    chain, dead = tc.model_chain(), set()
+    with pytest.raises(tc.ModelUnavailable):
+        tc.cached_or_call([b"a"], chain, dead, "r", tmp_path)
+    with pytest.raises(tc.ModelUnavailable):
+        tc.cached_or_call([b"b"], chain, dead, "r", tmp_path)
+    assert calls == chain  # each model tried once in the whole run
+
+
+def test_vision_model_env_goes_first(monkeypatch):
+    from scripts import transcribe_check as tc
+    monkeypatch.setenv("SNOWBOUND_VISION_MODEL_ID", "apac.amazon.nova-lite-v1:0")
+    chain = tc.model_chain()
+    assert chain[0] == "apac.amazon.nova-lite-v1:0" and len(chain) == len(set(chain)) == 3
+
+
+@pytest.mark.parametrize("code, message, expected", [
+    ("ValidationException", "Operation not allowed", True),
+    ("AccessDeniedException", "You don't have access to the model", True),
+    ("ResourceNotFoundException", "Model not found", True),
+    ("ValidationException", "Input image too large", False),
+    ("ThrottlingException", "Too many requests", False),
+])
+def test_unavailable_error_classification(code, message, expected):
+    from scripts.transcribe_check import unavailable_error
+    assert unavailable_error(code, message) is expected
+
+
+def test_compare_models_choice_rule():
+    from scripts.compare_models import SET, choose
+    n = len(SET)
+    base = {"exit": 0, "advisories": ["x"] * n}
+    a = {**base, "model": "a", "evidence_rejection_rate": 0.1, "multi_claim_rate": 0.0, "accepted": 9}
+    b = {**base, "model": "b", "evidence_rejection_rate": 0.05, "multi_claim_rate": 0.3, "accepted": 5}
+    c = {**base, "model": "c", "evidence_rejection_rate": 0.0, "multi_claim_rate": 0.0, "accepted": 20, "exit": 1}
+    assert choose([a, b, c]) == "b"  # c failed an advisory: not eligible
+    assert choose([c]) == ""
+
+
+def test_compare_models_records_choice_for_go_live(tmp_path):
+    from scripts.compare_models import record_choice
+    state = tmp_path / "go_live.state"
+    state.write_text("budgets=done\nextract_fallback=old\nmodel=x\n", encoding="ascii")
+    record_choice("apac.amazon.nova-pro-v1:0", state)
+    assert state.read_text(encoding="ascii").splitlines() == [
+        "budgets=done", "extract_fallback=apac.amazon.nova-pro-v1:0", "model=x"]

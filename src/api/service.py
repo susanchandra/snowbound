@@ -56,6 +56,13 @@ def edge_label(network: Network, edge_id: str) -> str:
     return f"{network.nodes[e.a]} – {network.nodes[e.b]}"
 
 
+def claim_key(e: Event) -> tuple:
+    """What makes two events the same claim, whichever publish carried them (for idempotent publish)."""
+    import json
+    return (e.advisory_id, e.edge_id, e.status, json.dumps(e.restriction, sort_keys=True), e.time_window,
+            e.reported_at.isoformat(), e.evidence, e.inferred)
+
+
 def make_publish_id(advisory_id: str, created_at: datetime) -> str:
     return "pub_" + hashlib.sha256(f"{advisory_id}|{created_at.isoformat()}".encode()).hexdigest()[:12]
 
@@ -152,10 +159,15 @@ class Service:
                     Resolution(keep, res.unmapped, res.flags), mention, advisory_id=advisory.id,
                     source_type=advisory.source_type, published_at=advisory.published_at, publish_id=publish_id,
                     recorded_at=recorded, publisher=advisory.publisher, mention_flags=tuple(item["flags"]))
-        self.store.add_events(events)
+        # Idempotent: a claim already live from an earlier publish of the same advisory is not written again
+        # (same advisory approved twice = no duplicate events). Claims from retracted publishes don't count.
+        retracted = {r.publish_id for r in self.store.retractions()}
+        live = {claim_key(e) for e in self.store.events() if e.publish_id not in retracted}
+        new_events = [e for e in events if claim_key(e) not in live]
+        self.store.add_events(new_events)
         self.store.put_publish({**publish, "status": "published", "published_at": recorded.isoformat(),
-                                "event_count": len(events)})
-        return events
+                                "event_count": len(new_events), "duplicates_skipped": len(events) - len(new_events)})
+        return new_events
 
     def retract(self, publish_id: str, reason: str) -> Retraction:
         publish = self._require(publish_id)

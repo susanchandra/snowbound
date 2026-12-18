@@ -60,6 +60,14 @@ the Nova Lite ID `apac.amazon.nova-lite-v1:0` for ap-south-1.
 
 Then say **"aws ready"** (and the credit balance).
 
+## Bedrock blocked ("Operation not allowed")
+
+If every model, Amazon Nova included, answers `ValidationException: Operation not allowed`, the block is on
+the account, not the model. Seen on 18 Dec 2026: Nova Lite answered once at 15:43 IST, then every
+model was refused from about 15:47 IST. Model access settings cannot fix this. Open a free AWS Support
+case (Account and billing > Account > Other) asking for Amazon Bedrock on-demand access in ap-south-1
+on the Free plan. Then re-run go_live.ps1: it skips the steps that already finished.
+
 ## Never
 - Never click **Upgrade plan** (it moves the account to paid). `go_live.ps1` stops if the plan is not FREE.
 - After the hackathon: run `scripts\teardown.ps1`, close the account, and revoke the UPI AutoPay mandate in

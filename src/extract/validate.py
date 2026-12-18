@@ -183,11 +183,27 @@ def resolve_duplicates(mentions: list[Mention]) -> tuple[list[ValidatedMention],
     return ordered, rejected
 
 
+def open_with_restriction(m: Mention, hits: list) -> bool:
+    """True when "open" and restriction words in one sentence are one RESTRICTED claim.
+
+    "Open for 4x4 with chains only" says one thing: the stretch is restricted. That holds only when
+    the sentence has no closure word, exactly one "open" word (two could be two stretches), and the
+    mention itself carries the restriction (status restricted, or open with a restriction or time
+    window). Anything else stays multi_claim.
+    """
+    kinds = [h.category for h in hits]
+    if set(kinds) != {"open", "restricted"} or kinds.count("open") != 1:
+        return False
+    has_restriction = (m.restriction is not None and not m.restriction.is_empty()) or bool(m.time_window)
+    return m.status == "restricted" or (m.status == "open" and has_restriction)
+
+
 def flag_multi_claim(accepted: list[ValidatedMention]) -> list[ValidatedMention]:
     """Flag mentions whose evidence may carry more than one claim. Flags only; never rejects.
 
     A mention is multi_claim if its evidence mentions more than one kind of status (closed / open /
-    restricted keywords, English or Hindi), or if another accepted mention uses the same evidence with
+    restricted keywords, English or Hindi) - except one "open" plus restriction words carried by the
+    mention itself (open_with_restriction) - or if another accepted mention uses the same evidence with
     a different status (one sentence, several stretches, different statuses).
     """
     statuses_by_evidence: dict[str, set[str]] = {}
@@ -196,7 +212,7 @@ def flag_multi_claim(accepted: list[ValidatedMention]) -> list[ValidatedMention]
     flagged = []
     for v in accepted:
         hits = status_keywords(v.mention.evidence)
-        several_kinds = len({h.category for h in hits}) > 1
+        several_kinds = len({h.category for h in hits}) > 1 and not open_with_restriction(v.mention, hits)
         shared = len(statuses_by_evidence[normalise(v.mention.evidence)]) > 1
         if several_kinds or shared:
             spans = tuple((h.start, h.end, h.category) for h in hits)

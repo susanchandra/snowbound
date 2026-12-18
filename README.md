@@ -1,5 +1,7 @@
 # Snowbound
 
+[![tests](https://github.com/susanchandra/snowbound/actions/workflows/ci.yml/badge.svg)](https://github.com/susanchandra/snowbound/actions/workflows/ci.yml)
+
 **Sourced, time-aware road status for the Manali–Lahaul–Spiti corridor, built from official advisories.**
 Every stretch shows its source and its age, and old information is marked as old.
 
@@ -129,9 +131,46 @@ Teardown (deletes the stack, tables and artifacts bucket):
 powershell -ExecutionPolicy Bypass -File scripts\teardown.ps1
 ```
 
-AWS used: Bedrock (Claude Haiku 5.5), one Lambda with a Function URL, four on-demand DynamoDB tables,
-an S3 bucket for deploy artifacts, CloudWatch Logs (3-day retention). No VPC, no NAT, no API Gateway,
+AWS used: Bedrock (Claude Haiku 5.5 first, Amazon Nova as fallback), one Lambda with a Function URL, four on-demand DynamoDB tables,
+an S3 bucket for deploy artifacts, CloudWatch Logs (3-day retention), one CloudWatch alarm. No VPC, no NAT, no API Gateway,
 nothing billed per hour.
+
+## Operations
+
+- **CI:** GitHub Actions runs the whole test suite on every push and pull request
+  ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Tests never call AWS. `deploy.ps1` also
+  refuses to deploy unless the tests pass locally.
+- **Logs:** the Lambda writes one JSON line per request: `level`, `method`, `path`, `status`, `ms`,
+  `request_id` and, on failure, `error`. Bodies and the operator token are never logged. To query:
+  CloudWatch Logs Insights → `fields ts, status, path, error | filter level != "info" | sort ts desc`.
+- **Alarm:** `snowbound-lambda-errors` fires when the Lambda raises an unhandled error within 5 minutes.
+  It emails you if you deploy with `SNOWBOUND_ALARM_EMAIL` set (confirm the SNS email once). Free tier.
+- **When the model is down:** if Bedrock refuses or times out, the operator gets a clear
+  "Model unavailable … Nothing was saved" message (HTTP 503). The guest page keeps serving the last
+  published state. Any advisory already extracted is served from the bundled cache.
+- **Rollback:**
+  - *Data:* retract the publish on the operator page. A retraction is an event, so nothing is deleted
+    and the old state comes back.
+  - *Code:* check out the previous commit and run `scripts\deploy.ps1`. CloudFormation also rolls a
+    failed deploy back by itself.
+- **Re-running go-live:** `go_live.ps1` records finished steps in `build\go_live.state`, so after a
+  failure the same command resumes. Use `-Skip` / `-Redo <step>` to skip or repeat a step.
+- **Teardown:** `scripts\teardown.ps1` deletes the stack, tables and artifacts bucket. The budgets
+  ($0.01 and $5, credits not counted) stay until you close the account.
+
+## Scaling notes (hackathon scale, stated honestly)
+
+Built for one corridor, one operator, tens of advisories and a few hundred events.
+- **Fold:** reads the whole event log on every request (a DynamoDB Scan). That's fine at this size.
+  At scale: query by edge (the table is already keyed `edge_id` + `reported_at#event_id`), and cache a
+  snapshot per publish.
+- **Publish is idempotent:** approving the same advisory again writes no duplicate events (the same
+  claim already live is skipped and counted as `duplicates_skipped`). After a retraction, republishing
+  writes the events again. This is a read-then-write check, safe for one operator. Many concurrent
+  operators would need a conditional write on a claim key.
+- **Guest page:** server-rendered HTML under 100 KB with a 60 s cache header. Under real load, put
+  CloudFront in front, or write a static snapshot on each publish.
+- **Model calls:** one per new advisory, cached by input hash, never repeated for the same text.
 
 ## AI tools used
 

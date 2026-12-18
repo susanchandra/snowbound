@@ -174,3 +174,67 @@ def test_offline_pipeline_end_to_end(capsys):
     from scripts.offline_pipeline import main
     assert main() == 0
     assert "OFFLINE PIPELINE OK" in capsys.readouterr().out
+
+
+# --- idempotent publish ---------------------------------------------------------------------------
+
+def _publish_all(svc):
+    pub = svc.draft(advisory())
+    ids = [c["claim_id"] for m in svc.review(pub["publish_id"])["mentions"] for c in m["claims"]]
+    return pub, svc.approve(pub["publish_id"], ids)
+
+
+def test_same_advisory_published_twice_writes_no_duplicate_events(svc):
+    _, first = _publish_all(svc)
+    rows_once = svc.guest_rows()
+    svc.clock.now = T0 + timedelta(minutes=5)  # a second draft at another time: a different publish_id
+    pub2, second = _publish_all(svc)
+    assert first and second == []
+    assert len(svc.store.events()) == len(first)
+    assert svc.store.get_publish(pub2["publish_id"])["duplicates_skipped"] == len(first)
+    assert svc.guest_rows() == rows_once
+
+
+def test_republish_after_retraction_writes_the_events_again(svc):
+    pub1, first = _publish_all(svc)
+    svc.retract(pub1["publish_id"], "wrong")
+    svc.clock.now = T0 + timedelta(minutes=5)
+    _, again = _publish_all(svc)
+    assert len(again) == len(first)  # retracted claims don't count as live
+    assert {r["status"] for r in svc.guest_rows()} >= {"CLOSED", "RESTRICTED"}
+
+
+# --- contingency A + structured logs ---------------------------------------------------------------
+
+def _event(method, path, body=None, token=TOKEN):
+    return {"requestContext": {"http": {"method": method}, "requestId": "r1"}, "rawPath": path,
+            "headers": {"X-Operator-Token": token}, "body": json.dumps(body) if body is not None else ""}
+
+
+def test_model_unavailable_gives_503_and_saves_nothing(svc, capsys):
+    from src.extract.parse import ExtractionError
+
+    def refuse(advisory):
+        raise ExtractionError("Bedrock refused 'x': ValidationException")
+
+    svc.extractor = refuse
+    adv = json.loads((FIX / "advisory_synthetic.json").read_text(encoding="utf-8"))
+    res = handle(_event("POST", "/api/draft", {"advisory": adv}), svc, TOKEN)
+    assert res["statusCode"] == 503 and "Model unavailable" in res["body"] and "Nothing was saved" in res["body"]
+    assert svc.publishes() == []
+    log = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert log["status"] == 503 and log["level"] == "error" and log["path"] == "/api/draft"
+    assert TOKEN not in json.dumps(log)
+
+
+def test_every_request_logs_one_json_line(svc, capsys):
+    handle(_event("GET", "/api/state"), svc, TOKEN)
+    lines = [json.loads(l) for l in capsys.readouterr().out.strip().splitlines()]
+    assert lines[-1]["status"] == 200 and lines[-1]["level"] == "info" and "ms" in lines[-1]
+
+
+def test_unexpected_errors_are_logged_and_re_raised(svc, capsys):
+    svc.guest_rows = lambda as_of=None: 1 / 0
+    with pytest.raises(ZeroDivisionError):
+        handle(_event("GET", "/api/state"), svc, TOKEN)
+    assert "ZeroDivisionError" in json.loads(capsys.readouterr().out.strip().splitlines()[-1])["error"]

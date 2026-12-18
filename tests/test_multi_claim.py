@@ -95,3 +95,51 @@ def test_conflicting_duplicate_keeps_both_flags():
     b = mention(kind="point", place="Alpha", status="closed", evidence=ev)
     result = accepted(source, [a, b])
     assert len(result) == 1 and result[0].flags == ("conflicting_duplicate", "multi_claim")
+
+
+# --- calibration: "open" + a restriction carried by the mention is one RESTRICTED claim ----------
+
+@pytest.mark.parametrize("evidence, status, restriction, time_window", [
+    ("Alpha to Bravo open for 4x4 with chains only.", "restricted", {"vehicle": "4x4_chains"}, None),
+    ("Alpha to Bravo open for 4x4 with chains only.", "open", {"vehicle": "4x4_chains"}, None),
+    ("Alpha to Bravo- Open 4X4 Vehicle", "open", {"vehicle": "4x4"}, None),
+    ("Alpha to Bravo open for emergency vehicles only.", "restricted", {"vehicle": "emergency_only"}, None),
+    ("Alpha to Bravo: Open from 10:00 AM onwards for 4×4 vehicles", "open", {"vehicle": "4x4"}, "from 10:00 AM"),
+    ("अल्फा से ब्रावो तक सड़क केवल 4x4 वाहनों के लिए बहाल।", "restricted", {"vehicle": "4x4"}, None),
+])
+def test_open_with_its_own_restriction_is_not_multi_claim(evidence, status, restriction, time_window):
+    place_from, place_to = ("अल्फा", "ब्रावो") if "अल्फा" in evidence else ("Alpha", "Bravo")
+    m = mention(kind="span", **{"from": place_from}, to=place_to, status=status,
+                restriction=restriction, time_window=time_window, evidence=evidence)
+    assert accepted("SYNTHETIC.\n" + evidence, [m])[0].flags == ()
+
+
+def test_open_with_restriction_words_but_no_restriction_on_mention_stays_flagged():
+    # The model said plain "open" and dropped the 4x4 condition: a human must look.
+    ev = "Alpha to Bravo open for 4x4 with chains only."
+    m = mention(kind="span", **{"from": "Alpha"}, to="Bravo", status="open", evidence=ev)
+    assert "multi_claim" in accepted("SYNTHETIC.\n" + ev, [m])[0].flags
+
+
+def test_two_open_words_with_restriction_stays_flagged():
+    # Two "open"s may be two stretches with different conditions.
+    ev = "Alpha to Bravo open, Bravo to Charlie open for 4x4 only."
+    m = mention(kind="span", **{"from": "Bravo"}, to="Charlie", status="restricted",
+                restriction={"vehicle": "4x4"}, evidence=ev)
+    assert "multi_claim" in accepted("SYNTHETIC.\n" + ev, [m])[0].flags
+
+
+def test_open_restriction_and_closed_stays_flagged():
+    ev = "Alpha to Bravo open for 4x4 only, beyond Bravo closed."
+    m = mention(kind="span", **{"from": "Alpha"}, to="Bravo", status="restricted",
+                restriction={"vehicle": "4x4"}, evidence=ev)
+    assert "multi_claim" in accepted("SYNTHETIC.\n" + ev, [m])[0].flags
+
+
+def test_open_and_restricted_mentions_sharing_evidence_still_flagged():
+    # The shared-evidence rule is unchanged: two statuses from one sentence go to review.
+    ev = "Alpha to Bravo open for 4x4 only."
+    a = mention(kind="span", **{"from": "Alpha"}, to="Bravo", status="restricted",
+                restriction={"vehicle": "4x4"}, evidence=ev)
+    b = mention(kind="point", place="Alpha", status="open", evidence=ev)
+    assert [("multi_claim" in v.flags) for v in accepted("SYNTHETIC.\n" + ev, [a, b])] == [True, True]

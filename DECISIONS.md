@@ -112,3 +112,29 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
   Agreement unit: every (advisory, edge) either annotator labelled; a missing edge counts as "none".
 - **go_live.ps1 Free-plan guard**: reads `freetier get-account-plan-state`; stops if not FREE; if it
   can't read the plan, asks Susan to confirm from the console. Inline IAM policy in docs/iam-inline-policy.json.
+- **18 Dec, Bedrock fallbacks**: Claude Haiku 5.5 gave 404 on Mantle in ap-south-1 for this Free-plan account.
+  Extraction falls back to Nova Lite (Converse). Transcription now tries Claude, then Nova Pro, then Nova Lite;
+  a refused model is skipped for the rest of the run, and any model's cached answer is reused.
+  Nova Pro vs Lite for extraction is chosen by `scripts.compare_models`: lowest evidence-rejection rate,
+  then lowest multi_claim rate, then most accepted mentions. This compares validation outcomes, not accuracy.
+  Claude stays first in both chains.
+- **18 Dec, multi_claim calibration**: one "open" word plus restriction words ("open for 4x4 with chains
+  only") is a single RESTRICTED claim. This holds only when the sentence has no closure word, exactly one
+  "open", and the mention itself carries the restriction (status restricted, or open with restriction or
+  time window). Otherwise the mention is still flagged. Regression tests are in tests/test_multi_claim.py.
+- **18 Dec, go_live resumable**: build/go_live.state records finished steps; -Skip / -Redo.
+  On the account-wide Bedrock block, deploy went ahead with -Skip transcribe,extract.
+- **18 Dec, Bedrock diagnosis** (docs/BEDROCK_STATUS.md): every model and ID, in-region and apac.,
+  returns HTTP 400 ValidationException "Operation not allowed". IAM has AmazonBedrockFullAccess, and
+  model availability says authorizationStatus NOT_AUTHORIZED. Not IAM, not throttling (no 429), not a
+  wrong ID. Treated as an account-level block: Susan opens a free Account-and-billing support case
+  (text in the doc). Deploy went ahead without Bedrock.
+- **18 Dec, contingency** (docs/CONTINGENCY.md): Option A is live (operator draft returns 503 "Model
+  unavailable … Nothing was saved"; guest page unaffected). Option B (Strands + Ollama local model,
+  labelled as such) is written up only and runs on Susan's "go B".
+- **18 Dec, idempotent publish**: approve skips claims already live from an earlier publish of the same
+  advisory (key: advisory, edge, status, restriction, time window, reported_at, evidence, inferred).
+  Retracted publishes don't count. Recorded as duplicates_skipped on the publish.
+- **18 Dec, ops**: one JSON log line per request (no bodies or tokens); unexpected errors are logged and
+  re-raised so the Lambda Errors metric sees them; alarm snowbound-lambda-errors (SNS email only if
+  AlarmEmail is given); GitHub Actions CI runs pytest; pytest.ini testpaths = tests.

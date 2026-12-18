@@ -15,7 +15,9 @@ import hmac
 import json
 import os
 import shutil
-from datetime import datetime
+import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 from urllib.parse import parse_qs
@@ -23,6 +25,7 @@ from urllib.parse import parse_qs
 from src.api.pages import guest_page, history_html, operator_page, strip_html
 from src.api.service import Service
 from src.common.models import Advisory
+from src.extract.parse import ExtractionError
 from src.resolve.network import load_network
 from src.state.display import fmt_time
 from src.state.staleness import load_staleness
@@ -117,7 +120,13 @@ def route(service: Service, method: str, path: str, query: dict[str, str], heade
                 advisory = load_known_advisory(service, body["advisory_id"])
             else:
                 advisory = advisory_from_paste(body.get("advisory") or {})
-            return 200, "application/json", service.review(service.draft(advisory)["publish_id"])
+            try:
+                draft = service.draft(advisory)
+            except ExtractionError as e:
+                # Contingency A: Bedrock unavailable -> a clear message, nothing saved, guest page unaffected.
+                raise HttpError(503, "Model unavailable, so this advisory could not be read. Nothing was saved, and "
+                                     f"the guest page is unchanged. Try again later. ({e})")
+            return 200, "application/json", service.review(draft["publish_id"])
         if method == "GET" and path == "/api/review":
             return 200, "application/json", service.review(query.get("publish_id", ""))
         if method == "POST" and path == "/api/alias":
@@ -175,21 +184,39 @@ def respond(code: int, ctype: str, payload: Any) -> dict[str, Any]:
                                             "X-Content-Type-Options": "nosniff"}, "body": body}
 
 
+def log_json(**fields: Any) -> None:
+    """One structured log line (CloudWatch Logs Insights can query the fields). Never logs bodies or tokens."""
+    print(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), **fields}, ensure_ascii=False), file=sys.stdout, flush=True)
+
+
 def handle(event: dict[str, Any], service: Service, token: str) -> dict[str, Any]:
     method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
+    path = event.get("rawPath", "/")
     headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
     query = {k: v[0] for k, v in parse_qs(event.get("rawQueryString", "")).items()}
     raw = event.get("body") or ""
-    if event.get("isBase64Encoded"):
-        raw = base64.b64decode(raw).decode("utf-8")
+    started = time.perf_counter()
+    status, error = 500, None
     try:
+        if event.get("isBase64Encoded"):
+            raw = base64.b64decode(raw).decode("utf-8")
         body = json.loads(raw) if raw else {}
-        code, ctype, payload = route(service, method, event.get("rawPath", "/"), query, headers, body, token)
+        code, ctype, payload = route(service, method, path, query, headers, body, token)
+        status = code
         return respond(code, ctype, payload)
     except HttpError as e:
+        status, error = e.code, str(e)[:300]
         return respond(e.code, "text/plain", str(e))
     except json.JSONDecodeError:
+        status, error = 400, "body must be JSON"
         return respond(400, "text/plain", "body must be JSON")
+    except Exception as e:  # unexpected: log, then re-raise so the Lambda Errors metric (and alarm) sees it
+        error = f"{type(e).__name__}: {e}"[:300]
+        raise
+    finally:
+        log_json(level="error" if status >= 500 else "warn" if status >= 400 else "info", method=method,
+                 path=path, status=status, ms=round((time.perf_counter() - started) * 1000, 1),
+                 request_id=event.get("requestContext", {}).get("requestId"), error=error)
 
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:

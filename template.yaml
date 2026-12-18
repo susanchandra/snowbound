@@ -17,6 +17,13 @@ Parameters:
   FallbackModelId:
     Type: String
     Default: apac.amazon.nova-lite-v1:0
+  AlarmEmail:
+    Type: String
+    Default: ""
+    Description: Optional. If set, the Lambda-errors alarm emails this address (confirm the SNS email once).
+
+Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
 
 Globals:
   Function:
@@ -99,6 +106,32 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/lambda/${AppFunction}
       RetentionInDays: 3
+
+  # Free tier: 10 alarms, 1,000 SNS emails a month. Fires on any unhandled Lambda error in 5 minutes.
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Condition: HasAlarmEmail
+    Properties:
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlarmEmail
+  AppErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: snowbound-lambda-errors
+      AlarmDescription: Snowbound Lambda raised an unhandled error (see the JSON logs, level=error)
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AppFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlarmEmail, [!Ref AlarmTopic], !Ref "AWS::NoValue"]
 
 Outputs:
   GuestUrl:
