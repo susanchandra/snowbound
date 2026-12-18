@@ -66,8 +66,17 @@ def validate_row(row: dict[str, Any], edge_ids: set[str]) -> dict[str, Any]:
                 r = None
         clean.append({"edge": item["edge"], "status": item["status"], "restriction": r,
                       "evidence": item.get("evidence") or None})
-    return {"advisory_id": row["advisory_id"], "labelled_by": row.get("labelled_by") or "susan",
+    return {"advisory_id": row["advisory_id"], "labelled_by": "susan",
             "notes": row.get("notes") or "", "expected": clean}
+
+
+def draft_changes(draft: list[dict[str, Any]], final: list[dict[str, Any]]) -> int:
+    """Edges whose status or restriction differ between the draft and the saved label (incl. added/removed)."""
+    def key(items: list[dict[str, Any]]) -> dict[str, tuple]:
+        return {i["edge"]: (i["status"], (i.get("restriction") or {}).get("vehicle"), bool((i.get("restriction") or {}).get("one_way")))
+                for i in items}
+    a, b = key(draft), key(final)
+    return sum(1 for e in set(a) | set(b) if a.get(e) != b.get(e))
 
 
 def load_advisories(directory: Path) -> list[dict[str, Any]]:
@@ -100,6 +109,9 @@ Model output is never shown here.</div><div id=meta></div><div id=text></div>
 “Beyond X”: mark the stretch along that road from X to its end or the next junction.
 “Only up to X”: mark origin…X as stated; do not mark the implied closure past X (that is an inference).
 An advisory that names no stretch: save with nothing set.</p>
+<div id=draftnote style="display:none;background:#fff1c2;border:1px solid #d9b44a;padding:6px;border-radius:4px;margin:6px 0">
+<b>Draft by Claude</b> (from the advisory text only; no model output). Check every row against the text, fix what is wrong, then Save.
+Your saved label is what counts.</div>
 <label>Notes <input id=notes size=50></label>
 <table id=edges></table></section></main>
 <script>
@@ -117,7 +129,9 @@ function show(id){ cur=id; evidence=null; const a=D.advisories.find(x=>x.id===id
   a.raw_text.split('\\n').forEach(l=>{const d=document.createElement('div'); d.className='line'; d.textContent=l;
     d.onclick=()=>{document.querySelectorAll('.line').forEach(x=>x.classList.remove('sel')); d.classList.add('sel'); evidence=l;}; t.appendChild(d);});
   document.getElementById('img').innerHTML=a.image?'<img src="/img/'+a.id+'">':'(none)';
-  const prev = D.labels[id]; document.getElementById('notes').value = prev? (prev.notes||'') : '';
+  const draft = !D.labels[id] && D.drafts[id]; const prev = D.labels[id] || D.drafts[id];
+  document.getElementById('draftnote').style.display = draft ? 'block' : 'none';
+  document.getElementById('notes').value = prev? (prev.notes||'') : '';
   const byEdge = {}; (prev?prev.expected:[]).forEach(x=>byEdge[x.edge]=x);
   const tb=document.getElementById('edges'); tb.innerHTML='<tr><th>stretch</th><th>status</th><th>vehicle</th><th>one-way</th><th>evidence</th></tr>';
   let road=null;
@@ -138,7 +152,7 @@ document.getElementById('save').onclick=async()=>{
     edge:tr.dataset.edge, status:tr.querySelector('.st').value,
     restriction:{vehicle:tr.querySelector('.veh').value||null, one_way:tr.querySelector('.ow').checked||null},
     evidence:tr.querySelector('.ev').textContent||null}));
-  const row={advisory_id:cur, labelled_by:'susan', notes:document.getElementById('notes').value, expected};
+  const row={advisory_id:cur, labelled_by:'susan', notes:document.getElementById('notes').value, expected, from_draft: !D.labels[cur] && !!D.drafts[cur]};
   const res=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(row)});
   const m=document.getElementById('msg');
   if(res.ok){ D.labels[cur]=await res.json(); m.textContent='saved ✓'; m.className='done'; refresh();
@@ -167,8 +181,15 @@ class App:
         return {json.loads(l)["advisory_id"]: json.loads(l)
                 for l in self.labels_path.read_text(encoding="utf-8").splitlines() if l.strip()}
 
+    def drafts(self) -> dict[str, Any]:
+        path = self.root / "eval" / "labels.draft.jsonl"
+        if not path.exists():
+            return {}
+        return {json.loads(l)["advisory_id"]: json.loads(l)
+                for l in path.read_text(encoding="utf-8").splitlines() if l.strip()}
+
     def page(self) -> str:
-        data = {"edges": self.edges, "labels": self.labels(),
+        data = {"edges": self.edges, "labels": self.labels(), "drafts": self.drafts(),
                 "advisories": [{"id": a["id"], "publisher": a["publisher"], "published_at": a["published_at"],
                                 "language": a["language"], "source_url": a["source_url"], "raw_text": a["raw_text"],
                                 "image": bool(a.get("image_path"))} for a in self.advisories]}
@@ -178,6 +199,10 @@ class App:
         if row.get("advisory_id") not in {a["id"] for a in self.advisories}:
             raise ValueError("unknown advisory")
         clean = validate_row(row, self.edge_ids)
+        draft = self.drafts().get(row["advisory_id"])
+        if row.get("from_draft") and draft:
+            clean["labelled_by"] = "susan (checked Claude draft)"
+            clean["changed_from_draft"] = draft_changes(draft["expected"], clean["expected"])
         lines = self.labels_path.read_text(encoding="utf-8").splitlines() if self.labels_path.exists() else []
         self.labels_path.write_text("\n".join(merge_label(lines, clean)) + "\n", encoding="utf-8")
         return clean

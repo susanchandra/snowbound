@@ -78,3 +78,13 @@ def test_eval_counts_double_verified_advisories(tmp_path):
     for i, status in enumerate(["double_verified", "confirmed", "pending_human"]):
         (tmp_path / f"a{i}.json").write_text(json.dumps({"advisory_id": f"a{i}", "review_status": status}), encoding="utf-8")
     assert sorted(load_extractions(tmp_path)) == ["a0", "a1"]
+
+
+def test_draft_changes_counts_edits_additions_and_removals():
+    from scripts.label_page import draft_changes
+    d = [{"edge": "A", "status": "CLOSED"}, {"edge": "B", "status": "RESTRICTED", "restriction": {"vehicle": "4x4"}}]
+    assert draft_changes(d, d) == 0
+    f = [{"edge": "A", "status": "CLOSED"}, {"edge": "B", "status": "RESTRICTED", "restriction": None},
+         {"edge": "C", "status": "CLOSED"}]
+    assert draft_changes(d, f) == 2
+    assert draft_changes(d, []) == 2
