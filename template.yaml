@@ -1,0 +1,109 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Snowbound - sourced, time-aware road status for the Manali-Lahaul-Spiti corridor.
+  One Lambda (Function URL), four on-demand DynamoDB tables. Nothing billed per hour.
+  Deploy: scripts/deploy.ps1   Teardown: scripts/teardown.ps1
+
+Parameters:
+  OperatorToken:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Shared operator token (never committed). Sent as header X-Operator-Token.
+  ModelId:
+    Type: String
+    Default: anthropic.claude-haiku-5-5
+  FallbackModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    MemorySize: 512
+    Timeout: 120
+
+Resources:
+  AdvisoriesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: edge_id, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: edge_id, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+  PublishesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: publish_id, AttributeType: S}]
+      KeySchema: [{AttributeName: publish_id, KeyType: HASH}]
+  AliasesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: spelling, AttributeType: S}]
+      KeySchema: [{AttributeName: spelling, KeyType: HASH}]
+
+  AppFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: build/lambda/
+      Handler: src.api.handler.lambda_handler
+      Environment:
+        Variables:
+          TABLE_ADVISORIES: !Ref AdvisoriesTable
+          TABLE_EVENTS: !Ref EventsTable
+          TABLE_PUBLISHES: !Ref PublishesTable
+          TABLE_ALIASES: !Ref AliasesTable
+          OPERATOR_TOKEN: !Ref OperatorToken
+          SNOWBOUND_MODEL_ID: !Ref ModelId
+          SNOWBOUND_FALLBACK_MODEL_ID: !Ref FallbackModelId
+      FunctionUrlConfig:
+        AuthType: NONE   # guest page is public; operator routes check the token
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Scan]
+              Resource:
+                - !GetAtt AdvisoriesTable.Arn
+                - !GetAtt EventsTable.Arn
+                - !GetAtt PublishesTable.Arn
+                - !GetAtt AliasesTable.Arn
+            - Effect: Allow
+              Action: [bedrock-mantle:CreateInference]
+              Resource: "*"
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource: "*"
+  # Newer Function URLs with AuthType NONE also need lambda:InvokeFunction via the URL.
+  AppFunctionUrlInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AppFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+  AppFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AppFunction}
+      RetentionInDays: 3
+
+Outputs:
+  GuestUrl:
+    Description: Guest page (share this)
+    Value: !GetAtt AppFunctionUrl.FunctionUrl
+  OperatorUrl:
+    Description: Operator page (token required)
+    Value: !Sub "${AppFunctionUrl.FunctionUrl}operator"
