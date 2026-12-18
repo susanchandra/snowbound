@@ -1,0 +1,13 @@
+{
+  "id": "2026-12-08_lsp_dc_roadstatus_01",
+  "source_type": "district_admin",
+  "publisher": "District Administration Lahaul & Spiti",
+  "source_url": "https://cdn.s3waas.gov.in/s37647966b7343c29048673252e490f736/uploads/2026/12/17967124595506.pdf",
+  "published_at": "2026-12-08T08:30:00+05:30",
+  "language": "en",
+  "raw_text": "Daily Status report of Road /DTR/Water/Road Accident &Weather of District Lahaul&Spiti\nDated 08-12-2026\nTime 08:30AM\nRohtang Pass to Sarchu (NH-003)\nRohtang to Gramphu- Closed\nGramphu to ATR North Portal- Open 4x4 Vehicle\nATR North Portal to Sissu: Open from 10:00 AM onwards for 4×4 vehicles\nSissu To Darcha – Open 4x4 Vehicle\nDarcha to SarchuClosed Due to Snowfall\nDarcha to Shinkula (D-S)\nDarcha to Shinkula –Open (10:00AM to 02:00PM)\n(4x4 Vehicle & 4x2 Vehicle with Snow chain Only)\nSumdo- Kaza- Gramphu (NH-505)\nGramphu- Batal Road– Officially Closed\n(SKTT) Sansari-Killar-Tindi-Tandi Road\nSKTT road Tandi to Kadhu Nullah-Open\nSumdo- Kaza- Gramphu (NH-505)\nSumdo toLossar-Open\nLossar to Batal Officially Closed",
+  "image_path": "data/raw/2026-12-08_lsp_dc_roadstatus_01.pdf",
+  "collected_by": "claude (transcribed for susan)",
+  "notes": "Listed as 'Daily Status report of Road /DTR/Water/Road Accident &Weather of District Lahaul&Spiti' (08/12/2026) on https://hplahaulspiti.nic.in/past-notices/notifications/. Scanned image, transcribed by Claude from the PDF at 200 dpi; check word by word. Words run together in the PDF are kept as printed ('SarchuClosed', 'toLossar'). Excerpt: road-status cells with their BRO road-stretch headings; non-road columns omitted. Hard cases: '4x4' and '4×4' in one report, '4x4 Vehicle & 4x2 Vehicle with Snow chain Only', 'Open from 10:00 AM onwards', time window, 'Gramphu to ATR North Portal', spelling 'Kadhu Nullah', closure on the same day the 16 Dec report says the NH-03 closure began ('from 8th December 2026').",
+  "review_status": "pending_human"
+}

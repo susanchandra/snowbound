@@ -63,3 +63,9 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
   system prompt; its output goes through the same parser and evidence validation. Other errors (cut-off,
   refusal, timeout) do not trigger fallback, so a bad answer is never silently swapped. Model ID unverified.
 - **PyMuPDF added for rendering PDFs (data prep only).** Rejected: pdf2image (needs Poppler on Windows).
+- **Kullu order downloaded too (same official CDN, owner asked for Kullu orders).** Only one Kullu notice
+  is on the corridor (Rohtang road beyond Gulaba). Its OCR text layer is unreliable ("Anit", "o9"), so
+  the transcript was made from the image, not the text layer.
+- **Advisory ids and published_at follow the document's own date, not the listing date** (4 Dec listing,
+  document dated 05-12-2026). Date-only documents get 00:00 IST and a "confirm" note.
+- **A no-claim advisory (5 Dec, Hindi) is kept on purpose** as a check that the model invents nothing.

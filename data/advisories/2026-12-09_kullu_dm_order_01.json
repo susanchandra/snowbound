@@ -1,0 +1,13 @@
+{
+  "id": "2026-12-09_kullu_dm_order_01",
+  "source_type": "district_admin",
+  "publisher": "District Magistrate Kullu",
+  "source_url": "https://cdn.s3waas.gov.in/s368d30a9594728bc39aa24be94b319d21/uploads/2026/12/17968872567535.pdf",
+  "published_at": "2026-12-09T00:00:00+05:30",
+  "language": "en",
+  "raw_text": "ORDER\nAnd Whereas, the Sub-Divisional Magistrate, Manali, District Kullu, vide letter No. 6245/MC dated 09.12.2026, has recommended closure of the Rohtang Road beyond Gulaba Check Post for all types of vehicular movement in view of snowfall, black ice and sub-zero temperatures prevailing at various locations along the road.\n1. All types of Vehicular movement beyond Gulaba is strictly prohibited till further orders.\n2. Traffic shall be allowed only up to Gulaba, in accordance with conditions issued by the Hon’ble NGT from time to time.\n3. The additional temporary police barrier at Marhi be shifted to Gulaba.",
+  "image_path": "data/raw/2026-12-09_kullu_dm_order_01.pdf",
+  "collected_by": "claude (transcribed for susan)",
+  "notes": "Order No. 5116-27/MA (handwritten), dated 09-12-2026, Office of the Deputy Commissioner-cum-District Magistrate, Kullu. Listed as 'Closure of Rohtang Road Beyond Gulaba Check Post for All Vehicular Movement Due to Snowfall and Black Ice' (09/12/2026) on https://hpkullu.nic.in/notice_category/notifications/. Date only: published_at 00:00 IST — confirm. The PDF has a poor OCR text layer; this transcript was made from the page image at 200 dpi. Excerpt: the second recital and orders 1-3; the first recital, the operative 'Now therefore' preamble and the distribution list (page 2) are omitted. Hard cases: 'beyond Gulaba', 'only up to Gulaba', 'till further orders', Gulaba and Marhi as places on the Rohtang road (not in the draft network).",
+  "review_status": "pending_human"
+}
