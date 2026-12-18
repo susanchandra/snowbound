@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowbound · operator</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;font:15px/1.45 system-ui,sans-serif;color:#1d2b38;background:#f4f7fa}
+header{background:#22384d;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+main{max-width:980px;margin:0 auto;padding:10px}
+section{background:#fff;border:1px solid #d8e0e8;border-radius:6px;padding:10px;margin:10px 0}
+textarea{width:100%;min-height:160px;font:14px/1.4 ui-monospace,monospace}
+input,select,button,textarea{font:inherit}button{padding:6px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e6ebf0;padding:4px;text-align:left;font-size:14px;vertical-align:top}
+.ev{background:#f7f3e3;padding:6px;border-radius:4px;white-space:pre-wrap}
+mark.closed{background:#f6c7c7}mark.open{background:#c7e3f6}mark.restricted{background:#f6e2b3}
+.flag{display:inline-block;font-size:12px;border:1px solid #889;border-radius:3px;padding:0 4px;margin:1px}
+.flag.warn{border-color:#a55;color:#a33}.muted{color:#667}.err{color:#a22}.ok{color:#276}
+</style></head><body>
+<header><b>Snowbound · operator</b>
+<label>Token <input id="tok" type="password" size="18" autocomplete="off"></label>
+<a href="./" style="color:#cfe">guest view</a></header>
+<main>
+<section><h3>1. New advisory</h3>
+<div class="row"><label>Publisher <input id="pub" size="34" placeholder="e.g. District Administration Lahaul & Spiti"></label>
+<label>Source <select id="st"><option>district_admin</option><option>police_post</option><option>pwd</option><option>bro</option><option>news_report</option></select></label></div>
+<div class="row"><label>Published at (IST) <input id="pat" type="datetime-local"></label>
+<label>Language <select id="lang"><option>en</option><option>hi</option><option>mixed</option></select></label>
+<label>Source URL <input id="url" size="40"></label></div>
+<textarea id="raw" placeholder="Paste the advisory text exactly as published"></textarea>
+<div class="row"><button id="go">Extract and check evidence</button><span id="m1"></span></div>
+<details><summary>…or load a saved advisory by id</summary><div class="row"><input id="aid" size="40"><button id="load">Load</button></div></details>
+</section>
+<section id="rev" hidden><h3>2. Review <span id="pid" class="muted"></span></h3>
+<div id="unm"></div><div id="ments"></div>
+<details><summary id="rejs"></summary><div id="rej"></div></details>
+<div class="row"><button id="approve">Approve ticked claims → publish</button><span id="m2"></span></div>
+</section>
+<section><h3>3. Publishes</h3><div id="pubs" class="muted">Enter the token to load.</div></section>
+</main>
+<script>
+var API = location.pathname.replace(/\/operator\/?$/, "") + "/api", cur = null;
+var tok = document.getElementById("tok"); tok.value = sessionStorage.getItem("tok") || "";
+tok.onchange = function(){ sessionStorage.setItem("tok", tok.value); pubs(); };
+function call(path, body){ return fetch(API + path, {method: body ? "POST" : "GET",
+  headers: {"Content-Type": "application/json", "X-Operator-Token": tok.value}, body: body ? JSON.stringify(body) : undefined})
+  .then(function(r){ return r.text().then(function(t){ if(!r.ok) throw new Error(t); return JSON.parse(t); }); }); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function hl(text, spans){ if(!spans || !spans.length) return esc(text); var out = "", i = 0;
+  spans.slice().sort(function(a,b){return a[0]-b[0];}).forEach(function(s){ if(s[0] < i) return;
+    out += esc(text.slice(i, s[0])) + '<mark class="' + s[2] + '">' + esc(text.slice(s[0], s[1])) + "</mark>"; i = s[1]; });
+  return out + esc(text.slice(i)); }
+var WARN = ["inferred","open_ended","ambiguous","broad","multi_claim","UNMAPPED","conflicting_duplicate","direction_unresolved","road_mismatch","no_path"];
+function flags(fs){ return fs.map(function(f){ return '<span class="flag' + (WARN.indexOf(f) >= 0 ? " warn" : "") + '">' + esc(f) + "</span>"; }).join(""); }
+function show(r){ cur = r; document.getElementById("rev").hidden = false;
+  document.getElementById("pid").textContent = r.publish_id + " · " + r.status + " · " + (r.model || "");
+  var u = document.getElementById("unm");
+  u.innerHTML = r.unmapped.length ? "<p><b>Unmapped names</b> (not guessed). Map one to a place, then the draft is re-resolved without asking the model again:</p>" +
+    r.unmapped.map(function(n){ return '<div class="row"><code>' + esc(n) + '</code> → <select data-sp="' + esc(n) + '"><option value="">choose…</option>' +
+      r.places.map(function(p){ return "<option>" + p + "</option>"; }).join("") + '</select><button class="al">Save alias</button></div>'; }).join("") : "";
+  [].forEach.call(u.querySelectorAll(".al"), function(b){ b.onclick = function(){ var s = b.previousElementSibling;
+    if(!s.value) return; call("/alias", {spelling: s.dataset.sp, target_id: s.value, publish_id: cur.publish_id}).then(show, err2); }; });
+  document.getElementById("ments").innerHTML = r.mentions.map(function(m){
+    return '<div style="margin:12px 0"><div class="ev">' + hl(m.evidence, m.highlights) + "</div>" +
+      '<div class="muted">' + esc(m.kind) + " · stated " + esc(m.status) + " " + flags(m.flags) + "</div>" +
+      (m.claims.length ? "<table><tr><th></th><th>stretch</th><th>now</th><th>after publish</th><th>flags</th></tr>" + m.claims.map(function(c){
+        return '<tr><td><input type="checkbox" class="cl" value="' + esc(c.claim_id) + '"' + (c.default_approved ? " checked" : "") + "></td><td>" +
+          esc(c.edge) + "</td><td>" + esc(c.from_status) + '<br><span class="muted">' + esc(c.current) + "</span></td><td><b>" + esc(c.to_status) + "</b>" +
+          (c.inferred ? " (inferred)" : "") + '<br><span class="muted">' + esc(c.proposed) + "</span></td><td>" + flags(c.flags) + "</td></tr>"; }).join("") + "</table>"
+        : '<p class="muted">No stretch resolved' + (m.unmapped.length ? " (unmapped: " + esc(m.unmapped.join(", ")) + ")" : "") + ".</p>") + "</div>"; }).join("") ||
+    '<p class="muted">The model found no road-status claims in this text.</p>';
+  document.getElementById("rejs").textContent = r.rejected.length + " mention(s) rejected by evidence checks";
+  document.getElementById("rej").innerHTML = r.rejected.map(function(x){ return "<p><b>" + esc(x.reason) + "</b> " + esc(x.detail) + "</p>"; }).join("");
+  document.getElementById("approve").disabled = r.status !== "draft"; }
+function err1(e){ var m = document.getElementById("m1"); m.className = "err"; m.textContent = e.message; }
+function err2(e){ var m = document.getElementById("m2"); m.className = "err"; m.textContent = e.message; }
+document.getElementById("go").onclick = function(){ var m = document.getElementById("m1"); m.className = "muted"; m.textContent = "Extracting…";
+  var pat = document.getElementById("pat").value;
+  call("/draft", {advisory: {publisher: document.getElementById("pub").value, source_type: document.getElementById("st").value,
+    published_at: pat ? pat + ":00+05:30" : "", language: document.getElementById("lang").value,
+    source_url: document.getElementById("url").value, raw_text: document.getElementById("raw").value}})
+  .then(function(r){ m.textContent = ""; show(r); pubs(); }, err1); };
+document.getElementById("load").onclick = function(){ call("/draft", {advisory_id: document.getElementById("aid").value}).then(function(r){ show(r); pubs(); }, err1); };
+document.getElementById("approve").onclick = function(){ var ids = [].map.call(document.querySelectorAll(".cl:checked"), function(c){ return c.value; });
+  call("/approve", {publish_id: cur.publish_id, claim_ids: ids}).then(function(r){ var m = document.getElementById("m2");
+    m.className = "ok"; m.textContent = "Published " + r.events + " event(s)."; cur.status = "published"; document.getElementById("approve").disabled = true; pubs(); }, err2); };
+function pubs(){ if(!tok.value) return; call("/publishes").then(function(list){
+  document.getElementById("pubs").innerHTML = list.length ? "<table><tr><th>publish</th><th>advisory</th><th>status</th><th>events</th><th></th></tr>" + list.map(function(p){
+    return "<tr><td><a href='#' data-p='" + esc(p.publish_id) + "' class='op'>" + esc(p.publish_id) + "</a></td><td>" + esc(p.advisory_id) + "</td><td>" + esc(p.status) +
+      "</td><td>" + (p.event_count == null ? "" : p.event_count) + "</td><td>" + (p.status === "published" ? "<button data-r='" + esc(p.publish_id) + "' class='rt'>Retract</button>" : "") + "</td></tr>"; }).join("") + "</table>" : "No publishes yet.";
+  [].forEach.call(document.querySelectorAll(".op"), function(a){ a.onclick = function(ev){ ev.preventDefault(); call("/review?publish_id=" + a.dataset.p).then(show, err2); }; });
+  [].forEach.call(document.querySelectorAll(".rt"), function(b){ b.onclick = function(){ var why = prompt("Reason for retraction?"); if(why === null) return;
+    call("/retract", {publish_id: b.dataset.r, reason: why}).then(pubs, err2); }; }); }, function(e){ document.getElementById("pubs").textContent = e.message; }); }
+pubs();
+</script></body></html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowbound · Manali–Lahaul–Spiti road status</title>
+<meta name="description" content="Official road advisories for the Manali–Lahaul–Spiti corridor, each stretch with its source and age.">
+<meta property="og:title" content="Snowbound · Manali–Lahaul–Spiti road status">
+<meta property="og:description" content="__OG_DESC__">
+<meta property="og:type" content="website">
+<style>
+:root{--ink:#1d2b38;--mute:#5b6b7a;--line:#d8e0e8;--bg:#f4f7fa;--card:#fff;--closed:#9b2c2c;--restr:#8a5a00;--ncr:#2f5f7a;--unk:#6b7785}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#22384d;color:#fff;padding:12px 14px}header h1{font-size:19px;margin:0}header p{margin:4px 0 0;font-size:14px;opacity:.9}
+main{max-width:720px;margin:0 auto;padding:10px}
+.road{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--mute);margin:16px 4px 6px;text-transform:uppercase}
+.e{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--unk);border-radius:6px;margin:6px 0;padding:8px 10px}
+.e summary{cursor:pointer;list-style:none}.e summary::-webkit-details-marker{display:none}
+.e .n{font-weight:600}.e .s{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;border:1px solid currentColor}
+.e .l{font-size:14px;color:var(--mute);margin-top:2px}
+.CLOSED{border-left-color:var(--closed)}.CLOSED .s{color:var(--closed)}
+.RESTRICTED{border-left-color:var(--restr)}.RESTRICTED .s{color:var(--restr)}
+.NO_CLOSURE_REPORTED{border-left-color:var(--ncr)}.NO_CLOSURE_REPORTED .s{color:var(--ncr)}
+.UNKNOWN .s{color:var(--unk)}
+.stale{opacity:.62;border-left-style:dashed}.stale .l::after{content:""}
+.inf{font-style:italic}
+.h{font-size:14px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.h li{margin:4px 0}.h q{display:block;color:var(--mute);font-size:13px;margin:2px 0 0 0}.h .x{text-decoration:line-through}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0;font-size:14px}
+.bar input[type=range]{width:100%}button{font:inherit;padding:6px 12px;border-radius:5px;border:1px solid #889;background:#fff}
+footer{max-width:720px;margin:14px auto 28px;padding:0 12px;font-size:13px;color:var(--mute)}
+.key{font-size:13px;color:var(--mute)}
+</style></head>
+<body>
+<header><h1>Snowbound · Manali–Lahaul–Spiti</h1>
+<p>What officials last published for each stretch, with source and age. <span id="asof">__ASOF__</span></p></header>
+<main>
+<div class="bar" id="tools" hidden>
+<label for="t">Replay the record: <b id="tl">now</b></label>
+<input id="t" type="range" min="0" max="1000" value="1000" step="1">
+<button id="copy" type="button">Copy as text</button> <span id="cm" class="key"></span>
+</div>
+<p class="key">Tap a stretch for its history and the official sentence behind it. Faded = older than its fresh window; it may have changed.</p>
+<div id="strip">__ROWS__</div>
+</main>
+<footer>Shows what officials last published. Not a safety guarantee. Check with local police before travelling.
+<br>Sources: District Administration / DDMA Lahaul &amp; Spiti, District Magistrate Kullu. Built for WeMakeDevs × AWS Winter Hacks.</footer>
+<script>
+(function(){
+var API = location.pathname.replace(/\/$/, "") + "/api", R = __RANGE__;
+if(!R) return; var t0 = Date.parse(R[0]), t1 = Date.parse(R[1]);
+var tools = document.getElementById("tools"); tools.hidden = false;
+var slider = document.getElementById("t"), label = document.getElementById("tl");
+function iso(v){ return new Date(t0 + (t1 - t0) * v / 1000).toISOString(); }
+function fmt(s){ return new Date(s).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}); }
+var timer; slider.oninput = function(){ label.textContent = slider.value == 1000 ? "now" : fmt(iso(slider.value));
+  clearTimeout(timer); timer = setTimeout(load, 250); };
+function load(){ var q = slider.value == 1000 ? "" : "?as_of=" + encodeURIComponent(iso(slider.value));
+  fetch(API + "/strip" + q).then(function(r){ return r.text(); }).then(function(h){ document.getElementById("strip").innerHTML = h; hook(); }); }
+function hook(){ [].forEach.call(document.querySelectorAll("details.e"), function(d){
+  d.addEventListener("toggle", function(){ if(!d.open || d.dataset.done) return; d.dataset.done = 1;
+    fetch(API + "/history?edge=" + d.dataset.edge).then(function(r){ return r.text(); }).then(function(h){ d.insertAdjacentHTML("beforeend", h); }); }); }); }
+hook();
+document.getElementById("copy").onclick = function(){
+  var lines = ["Manali–Lahaul–Spiti road status (Snowbound) — " + label.textContent];
+  [].forEach.call(document.querySelectorAll("details.e"), function(d){
+    lines.push("• " + d.querySelector(".n").textContent + ": " + d.querySelector(".l").textContent); });
+  lines.push("Shows what officials last published. Not a safety guarantee. Check with local police before travelling.");
+  lines.push(location.href);
+  var text = lines.join("\n"), cm = document.getElementById("cm");
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function(){ cm.textContent = "Copied."; },
+    function(){ window.prompt("Copy this text:", text); }); };
+})();
+</script>
+</body></html>
