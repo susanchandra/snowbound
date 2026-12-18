@@ -9,5 +9,5 @@
   "image_path": "data/raw/2026-12-01_lsp_dc_roadstatus_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Listed as 'Daily Status report of Road /DTR/Water/Road Accident &Weather of District Lahaul &Spiti' (01/12/2026) on https://hplahaulspiti.nic.in/notice_category/notifications/. Transcribed by Claude from an on-screen render at 88%; check word by word (dashes, 'Kadu Nullah' vs 'Khadu Nallah' in the 16 Dec report). Excerpt: road-status cells with their BRO road-stretch headings; non-road columns omitted. Hard cases: time windows ('10:30AM to 04:00 PM Only'), a window that applies to only part of a stretch ('Darcha to Sarchu'), timed closure for maintenance, 'ATR North Portal', spelling variants. Re-checked 18 Dec against the PDF at 200 dpi: removed a full stop I had added after '(KM 58)'.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

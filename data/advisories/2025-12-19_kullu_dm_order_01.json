@@ -9,5 +9,5 @@
   "image_path": "data/raw/2025-12-19_kullu_dm_order_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Recovered from the Wayback Machine (Kullu CDN). Transcribed from the page image; '28' and '19th' are handwritten. Date-only: published_at = 00:00 IST, confirm. Hard cases: 4x4 restriction stated in another sentence than the stretch, time window (09:30 AM to 12:00 Noon), return deadline, 'extended up to 28-12-2025'.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

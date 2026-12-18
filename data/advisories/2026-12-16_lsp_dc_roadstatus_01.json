@@ -9,5 +9,5 @@
   "image_path": "data/raw/2026-12-16_lsp_dc_roadstatus_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Listed as 'District Road Status' (16/12/2026) on https://hplahaulspiti.nic.in/notice_category/notifications/. The PDF is an image-like table; text was transcribed by Claude from an on-screen render at 88% zoom and must be checked word by word against the PDF (dash characters and capitalisation especially). Excerpt: table road-status cells (with their BRO road-stretch headings) and the full 'Important Notice' block; non-road columns not transcribed. Hard cases: 'Officially Closed', '4X4' vs '4x4', '4x4 Vehicle with Snow chain', seasonal 'till summer of 2027', spelling 'Lossar'. Re-checked 18 Dec against the downloaded PDF rendered at 200 dpi: removed a full stop I had added after notice 1; added notices 3-4 and the closing sentence. Repeated spaces in the PDF are written as one space.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

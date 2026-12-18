@@ -9,5 +9,5 @@
   "image_path": "data/raw/2024-02-01_kullu_adm_order_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Recovered from the Wayback Machine (Kullu CDN). Transcribed from the page image (the PDF's OCR layer is unreliable). Header date handwritten '02 Feb 2024'; 'Issued ... on dated 01/02/2024'; digital signature text layer shows 01-02-2024 18:10. published_at = 01 Feb 2024 00:00 IST (date-only), confirm. Hard cases: old report, span Kothi-Rohtang Pass, 'till further orders', a recital describing an older state (29.11.2023) that must not become a current claim.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

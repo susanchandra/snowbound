@@ -9,5 +9,5 @@
   "image_path": "data/raw/2024-03-28_kullu_dm_order_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Recovered from the Wayback Machine (Kullu CDN). Transcribed from the page image. Date-only: published_at = 00:00 IST, confirm. Hard case: a point closure at a place NOT in the network ('15 Mile' bridge) -> expected UNMAPPED, no edge claim; old report.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

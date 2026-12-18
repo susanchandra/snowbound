@@ -9,5 +9,5 @@
   "image_path": "data/raw/2026-12-07_lsp_dc_roadstatus_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Listed as 'Whether Report and Road Status on 7 December 2026' (07/12/2026) on https://hplahaulspiti.nic.in/past-notices/notifications/. Page 1 only (page 2 is a weather forecast). Scanned image, transcribed by Claude from the PDF at 200 dpi; check word by word. Repeated spaces written as one. 'Darcha to Shinkula – Closed' and 'Due to snowfall' are on two lines in the cell and kept as two lines. Excerpt: road-status cells with their BRO road-stretch headings. Hard cases: a cell split across two lines (the status line alone may fail the whole-sentence check), '4×4' vs '4x4', 'Open from 10:00 AM onwards', 'Thirot', 'Kadhu Nullah'.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

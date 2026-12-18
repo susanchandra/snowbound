@@ -9,5 +9,5 @@
   "image_path": "data/raw/2026-12-05_lsp_ddma_advisory_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Listed as 'Public Safety Advisory' with date 04/12/2026 on https://hplahaulspiti.nic.in/past-notices/notifications/, but the document itself says 'Dated: 05-12-2026'; the id and published_at use the document date (00:00 IST, no clock time) — confirm. Scanned image, transcribed by Claude at 200 dpi; check word by word, especially the punctuation after 'प्रतिकूल मौसम' (comma or full stop). Excerpt: heading, date, first and last paragraphs; the two paragraphs addressed to hotel operators are omitted. Hard case: names no road stretch, so the expected extraction is nothing (a check that the model does not invent claims).",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

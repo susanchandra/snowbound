@@ -9,5 +9,5 @@
   "image_path": "data/raw/2026-12-08_lsp_dc_roadstatus_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Listed as 'Daily Status report of Road /DTR/Water/Road Accident &Weather of District Lahaul&Spiti' (08/12/2026) on https://hplahaulspiti.nic.in/past-notices/notifications/. Scanned image, transcribed by Claude from the PDF at 200 dpi; check word by word. Words run together in the PDF are kept as printed ('SarchuClosed', 'toLossar'). Excerpt: road-status cells with their BRO road-stretch headings; non-road columns omitted. Hard cases: '4x4' and '4×4' in one report, '4x4 Vehicle & 4x2 Vehicle with Snow chain Only', 'Open from 10:00 AM onwards', time window, 'Gramphu to ATR North Portal', spelling 'Kadhu Nullah', closure on the same day the 16 Dec report says the NH-03 closure began ('from 8th December 2026').",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

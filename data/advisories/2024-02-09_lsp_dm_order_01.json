@@ -9,5 +9,5 @@
   "image_path": "data/raw/2024-02-09_lsp_dm_order_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Recovered from the Wayback Machine (district CDN capture). Transcribed from the 200/300 dpi scan; spelling kept as printed ('rout', 'impeative', 'routs'). Table rows written one per line with ' | ' between cells. Endorsement/copy list omitted. Date-only: published_at = 00:00 IST, confirm. Hard cases: old report (Feb 2024), future dates (12/13 Feb) with a 9AM-3PM window, emergency-only exception, places not in the network (Stingri, Commander Nala, Kukumseri, SH-26) -> UNMAPPED.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

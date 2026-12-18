@@ -9,5 +9,5 @@
   "image_path": "data/raw/2026-12-09_lsp_ddma_advisory_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Listed as 'Public Safety Consultation' (09/12/2026) on https://hplahaulspiti.nic.in/notice_category/notifications/. Date only, no clock time: published_at set to 00:00 IST — confirm or correct. Transcribed by Claude from an on-screen render of page 1; check word by word ('तकउक्त' is run together in the PDF as rendered). Excerpt: heading, date, the route sentence from the opening paragraph, and directions 2-3; direction 1 (heavy vehicles), 4 onward and the signature block are omitted. Hard cases: Hindi, 4×4 (multiplication sign), time window 'सायं 04:00 बजे से 11 दिसंबर 2026 तक', 'ATR' abbreviation for Atal Tunnel Rohtang. Re-checked 18 Dec against the PDF at 200 dpi: corrected 'होना' to 'होने'.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

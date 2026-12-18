@@ -9,5 +9,5 @@
   "image_path": "data/raw/2026-01-02_kullu_dm_order_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Recovered from the Wayback Machine (Kullu CDN). Transcribed from the page image. Copy list omitted. PDF not committed (10 MB). Date-only: published_at = 00:00 IST, confirm. Hard cases: 'beyond Gulaba' + 'only up to Gulaba' (upto -> inferred closure), a recital recommendation ('may be closed beyond Gulaba check post') next to the order itself.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }

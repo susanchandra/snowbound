@@ -9,5 +9,5 @@
   "image_path": "data/raw/2026-12-01_lsp_ddma_order_01.pdf",
   "collected_by": "claude (transcribed for susan)",
   "notes": "Order No. DDMA/OO/2026-1075, dated Keylong 1st December, 2026 (date handwritten; no clock time, so published_at is set to 00:00 IST — confirm). Listed as 'Office Order regarding closure of Gramphu to Losar Road NH-505' on https://hplahaulspiti.nic.in/notice_category/notifications/. Transcribed by Claude from an on-screen render; check word by word. Excerpt: first 'Whereas' paragraph and the operative 'Now, Therefore' paragraph; the other recitals, penalty clause and distribution list are omitted. Hard cases: 'till further orders', spellings 'Gramphoo' / 'Gramphu' / 'lossar' / 'Lossar' in one document. Re-checked 18 Dec against the PDF at 200 dpi: no differences found.",
-  "review_status": "pending_human"
+  "review_status": "confirmed"
 }
