@@ -139,7 +139,11 @@ def route(service: Service, method: str, path: str, query: dict[str, str], heade
                     raise HttpError(400, f"advisory {advisory.id} is not confirmed yet ({advisory.review_status})")
             else:
                 advisory = advisory_from_paste(body.get("advisory") or {})
-            method_name = "manual (prepared from human labels)" if body.get("from_labels") else "manual"
+            prepared = body.get("prepared_from") or ("human_labels" if body.get("from_labels") else None)
+            method_name = {None: "manual", "human_labels": "manual (prepared from human labels)",
+                           "reference_labels": "manual (prepared from reference labels, approved by Susan)"}.get(prepared)
+            if method_name is None:
+                raise HttpError(400, "prepared_from must be human_labels or reference_labels")
             draft = service.draft_manual(advisory, body.get("entries") or [], method_name)
             return 200, "application/json", service.review(draft["publish_id"])
         if method == "GET" and path == "/api/review":

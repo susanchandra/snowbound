@@ -243,3 +243,44 @@ def test_smoke_events_do_not_shape_the_guest_slider(svc):
     pub = svc.draft_manual(advisory("smoke_test_02"), [entry()])
     svc.approve(pub["publish_id"], [c["claim_id"] for m in svc.review(pub["publish_id"])["mentions"] for c in m["claims"]])
     assert svc.events(test=True) and svc.time_range() is None
+
+
+# --- "closed beyond X" lines (18/19 Dec, Kullu order "movement beyond Gulaba is prohibited") ---------
+
+BEYOND_TEXT = TEXT + "Road closed beyond Delta until further orders.\n"
+
+
+def test_beyond_line_accepted_when_stretches_match_the_resolver(net, aliases):
+    from src.api.manual import build_manual
+    c = build_manual(entry(edge_ids=["D__F", "F__H"], evidence="Road closed beyond Delta until further orders."),
+                     BEYOND_TEXT, net, aliases)
+    assert c.validated.mention.kind == "beyond" and c.validated.mention.place == "Delta"
+    assert c.edge_ids == ("D__F", "F__H")
+
+
+@pytest.mark.parametrize("edges", [["D__F"], ["C__D", "D__F", "F__H"], ["D__G", "G__H"]])
+def test_beyond_line_refused_when_stretches_differ(net, aliases, edges):
+    from src.api.manual import ManualEntryError, build_manual
+    with pytest.raises(ManualEntryError, match="place_not_in_evidence"):
+        build_manual(entry(edge_ids=edges, evidence="Road closed beyond Delta until further orders."),
+                     BEYOND_TEXT, net, aliases)
+
+
+def test_without_the_word_beyond_one_named_end_is_still_refused(net, aliases):
+    from src.api.manual import ManualEntryError, build_manual
+    text = TEXT + "Delta road closed until further orders.\n"
+    with pytest.raises(ManualEntryError, match="place_not_in_evidence"):
+        build_manual(entry(edge_ids=["D__F", "F__H"], evidence="Delta road closed until further orders."), text, net, aliases)
+
+
+def test_prepared_from_reference_labels_method(svc):
+    from src.api.pages import method_label
+    adv = advisory().model_dump(mode="json"); adv.pop("review_status")
+    post = lambda body: route(svc, "POST", "/api/manual", {}, {"x-operator-token": TOKEN}, body, TOKEN)
+    code, _, review = post({"advisory": adv, "entries": [entry()], "prepared_from": "reference_labels"})
+    assert code == 200 and review["method"] == "manual (prepared from reference labels, approved by Susan)"
+    assert "reference labels" in method_label(review["method"]) and "human" not in method_label(review["method"])
+    res = handle({"requestContext": {"http": {"method": "POST"}}, "rawPath": "/api/manual", "headers": {"X-Operator-Token": TOKEN},
+                  "body": json.dumps({"advisory": adv, "entries": [entry()], "prepared_from": "guess"})}, svc, TOKEN)
+    assert res["statusCode"] == 400
+    assert svc.review(review["publish_id"])["status"] == "draft"  # prepared, never published

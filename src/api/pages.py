@@ -43,6 +43,8 @@ def strip_html(rows: list[dict[str, Any]]) -> str:
 def method_label(method: str) -> str:
     """How the claim was taken from the advisory, in plain words for guests."""
     if method.startswith("manual"):
+        if "reference labels" in method:
+            return "Entered by the operator from the advisory (prepared from reference labels, checked and approved by the operator)"
         return "Entered by the operator from the advisory" + (" (prepared from human labels)" if "labels" in method else "")
     if method.startswith("model:"):
         return f"Read by a model ({method.split(':', 1)[1]}), checked against the advisory text"

@@ -21,6 +21,7 @@ from src.common.normalise import normalise_keep_breaks
 from src.extract.validate import MIN_EVIDENCE_CHARS, ValidatedMention, is_whole_unit, validate_mentions
 from src.resolve.aliases import AliasTable
 from src.resolve.network import Network
+from src.resolve.resolve import resolve_mention
 
 STATUS_TO_MENTION = {"CLOSED": "closed", "RESTRICTED": "restricted", "NO_CLOSURE_REPORTED": "open"}
 
@@ -97,6 +98,22 @@ def spellings_in(evidence: str, aliases: AliasTable) -> dict[str, str]:
     return found
 
 
+def _beyond_match(evidence: str, named: dict[str, str], ends: tuple[str, str], chosen: set[str],
+                  network: Network, aliases: AliasTable) -> Optional[str]:
+    """For "closed beyond X": the evidence names one end X, says "beyond" (or Hindi "aage"/"आगे"), and the
+    chosen stretches are exactly what the resolver gives for "beyond X". Returns X as written, else None."""
+    low = evidence.casefold()
+    if not any(w in low for w in ("beyond", "aage", "आगे")):
+        return None
+    for node in ends:
+        if node not in named:
+            continue
+        probe = Mention.model_validate({"kind": "beyond", "place": named[node], "status": "closed", "evidence": evidence})
+        if {c.edge_id for c in resolve_mention(probe, network, aliases).claims} == chosen:
+            return named[node]
+    return None
+
+
 def build_manual(entry: dict[str, Any], advisory_text: str, network: Network,
                  aliases: AliasTable) -> ManualClaim:
     """Validate one manual entry against its advisory. Raises ManualEntryError with the reason."""
@@ -127,10 +144,14 @@ def build_manual(entry: dict[str, Any], advisory_text: str, network: Network,
         mention_fields: dict[str, Any] = {"kind": "point", "place": named[covering[0].id]}
     else:
         missing = [network.nodes[n] for n in (a, b) if n not in named]
-        if missing:
+        beyond = _beyond_match(evidence, named, (a, b), set(edge_ids), network, aliases) if missing else None
+        if beyond:
+            mention_fields = {"kind": "beyond", "place": beyond}
+        elif missing:
             raise ManualEntryError("place_not_in_evidence: the evidence does not name "
                                    + " or ".join(missing) + " (the ends of the chosen stretches)")
-        mention_fields = {"kind": "span", "from": named[a], "to": named[b]}
+        else:
+            mention_fields = {"kind": "span", "from": named[a], "to": named[b]}
 
     mention = Mention.model_validate({
         **mention_fields, "status": STATUS_TO_MENTION[status],
