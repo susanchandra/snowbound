@@ -162,3 +162,7 @@ Format: date (IST) · decision · reason · alternatives rejected. Newest at the
   14:05, before any model run, unchanged since). Every place the numbers appear says they are
   AI-drafted, not human; no kappa claimed. Calibration: 1 false partial_sentence (quoted line) fixed
   with tests; 5 other rejections judged correct.
+- **19 Dec, prepared drafts from reference labels (Susan asked)**: manual entry gained "closed beyond X"
+  (accepted only when the chosen stretches equal the resolver's beyond-X result). Kullu Manali–Gulaba
+  NO_CLOSURE_REPORTED left out: its label was marked CHECK and the less cautious reading is not prepared.
+  duration_text copied verbatim where the line says "till further orders". Nothing published.

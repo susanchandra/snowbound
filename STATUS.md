@@ -44,3 +44,9 @@ Live guest URL: https://wafhefxnlxynjjzqyjdjpodcga0kwlyv.lambda-url.ap-south-1.o
 ## Numbers
 Tests 359. Bedrock: 1 successful call (Nova Lite, 1,426 in / 136 out tokens, well under $0.001).
 Local model calls: $0. AWS spend: $0 billed (Free plan, credits untouched by any measurable charge).
+
+## Pending on the live operator page (19 Dec, not published)
+Three drafts prepared from the reference labels (method "manual (prepared from reference labels, approved by
+Susan)"): pub_77493f4218e3 (01 Dec DDMA, 4 stretches), pub_e4a290e8a2a7 (09 Dec Kullu, 3),
+pub_972946ba2089 (16 Dec road status, 17). Approve oldest first in section 3 of the operator page.
+Left out: Kullu "allowed only up to Gulaba" (Manali–Gulaba, label marked CHECK).
